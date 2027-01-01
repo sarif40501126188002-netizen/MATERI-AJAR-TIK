@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Interaktif Arduino &amp; Logika Percabangan | MIM Unggulan Kota Gorontalo</title>
+  <!-- Memuat Tailwind CSS untuk tata letak responsif dan modern -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat Google Fonts: Inter untuk teks utama dan JetBrains Mono untuk kode Arduino -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            arduino: {
+              50: '#ecfeff',
+              100: '#cffafe',
+              500: '#00979d',
+              600: '#008184',
+              700: '#006468',
+              900: '#083344',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Gaya tambahan minimal untuk animasi fungsional yang mendukung pemahaman visual */
+    html { scroll-behavior: smooth; }
+    .code-font { font-family: 'JetBrains Mono', monospace; }
+
+    /* Animasi tetesan air pompa penyiram tanaman */
+    @keyframes waterDrop {
+      0% { transform: translateY(0px); opacity: 1; }
+      100% { transform: translateY(42px); opacity: 0; }
+    }
+    .animate-water-1 { animation: waterDrop 0.8s infinite linear; }
+    .animate-water-2 { animation: waterDrop 0.8s infinite linear 0.25s; }
+    .animate-water-3 { animation: waterDrop 0.8s infinite linear 0.5s; }
+
+    /* Animasi gelombang sensor ultrasonik */
+    @keyframes sonarWave {
+      0% { opacity: 0.9; transform: translateX(0); }
+      100% { opacity: 0; transform: translateX(26px); }
+    }
+    .animate-sonar { animation: sonarWave 1.1s infinite ease-out; }
+
+    /* Animasi denyut titik aktif pada papan Arduino */
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.18); opacity: 1; }
+    }
+    .hotspot-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: softPulse 2s infinite ease-in-out;
+    }
+
+    /* Slider ramah sentuh untuk tablet & ponsel */
+    input[type="range"] {
+      height: 10px;
+      border-radius: 999px;
+      accent-color: #00979d;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- BILAH NAVIGASI UTAMA (TERSEMBUNYI DI BERANDA, MUNCUL SAAT BELAJAR) -->
+  <!-- ========================================================= -->
+  <header id="main-navbar" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm hidden">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Identitas Singkat -->
+      <button type="button" onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left rounded-xl p-1.5 hover:bg-slate-100 transition focus:outline-none focus:ring-2 focus:ring-arduino-500" aria-label="Kembali ke Halaman Awal">
+        <div class="w-9 h-9 rounded-xl bg-arduino-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+          AR
+        </div>
+        <div class="leading-tight">
+          <div class="font-bold text-slate-900 text-sm sm:text-base">Lab Arduino Kelas V</div>
+          <div class="text-xs text-slate-500 hidden sm:block">MIM Unggulan Kota Gorontalo</div>
+        </div>
+      </button>
+
+      <!-- Tab Navigasi Terstruktur -->
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-1 max-w-full" aria-label="Navigasi Pembelajaran">
+        <button type="button" data-nav="materi" onclick="navigateTo('materi')" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          1. Papan &amp; Materi
+        </button>
+        <button type="button" data-nav="lab" onclick="navigateTo('lab')" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          2. Lab Simulasi
+        </button>
+        <button type="button" data-nav="misi" onclick="navigateTo('misi')" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>3. Misi Debugging</span>
+          <span id="nav-badge-count" class="bg-amber-100 text-amber-800 text-xs font-bold px-1.5 py-0.5 rounded-full">0/4</span>
+        </button>
+        <button type="button" data-nav="refleksi" onclick="navigateTo('refleksi')" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          4. Refleksi
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- KONTEN UTAMA APLIKASI -->
+  <!-- ========================================================= -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ======================================================= -->
+    <!-- HALAMAN 0: HALAMAN AWAL (IDENTITAS & ORIENTASI)         -->
+    <!-- ======================================================= -->
+    <section id="view-home" class="space-y-6">
+      <!-- Kartu Hero dengan Identitas Lengkap dari Modul Ajar -->
+      <div class="bg-gradient-to-br from-arduino-900 via-arduino-700 to-teal-600 text-white rounded-3xl p-6 sm:p-10 shadow-lg relative overflow-hidden">
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-4">
+            <!-- Label Mata Pelajaran & Kelas -->
+            <div class="inline-flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold">
+              <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-full">Informatika</span>
+              <span class="bg-amber-400 text-slate-900 px-3 py-1 rounded-full">Kelas V (Lima) • Fase C • Semester 1</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Berpikir Logis dengan Algoritma &amp; Arduino
+            </h1>
+
+            <p class="text-teal-50 text-sm sm:text-base leading-relaxed max-w-2xl">
+              Selamat datang, <strong>Detektif Teknologi!</strong> Di laboratorium interaktif ini, kamu akan menyelidiki cara kerja alat otomatis di sekitar kita—seperti lampu teras, tempat sampah pintar, dan penyiram tanaman—menggunakan konsep <strong>Input – Process – Output</strong> dan logika <strong>Jika... Maka... (<span class="code-font">if...else</span>)</strong>.
+            </p>
+
+            <!-- Kotak Identitas Guru & Sekolah (WAJIB TAMPIL DI HALAMAN AWAL) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3.5 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+                </div>
+                <div>
+                  <div class="text-xs text-teal-100 uppercase tracking-wider font-semibold">Satuan Pendidikan</div>
+                  <div class="font-bold text-white text-sm sm:text-base">MIM Unggulan Kota Gorontalo</div>
+                </div>
+              </div>
+              <div class="bg-white/15 backdrop-blur-sm border border-white/20 rounded-2xl p-3.5 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
+                  <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </div>
+                <div>
+                  <div class="text-xs text-teal-100 uppercase tracking-wider font-semibold">Guru Mata Pelajaran</div>
+                  <div class="font-bold text-white text-sm sm:text-base">Sarif Karim, S.Kom</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tombol Mulai Utama -->
+            <div class="pt-3 flex flex-wrap gap-3">
+              <button type="button" onclick="navigateTo('materi')" class="bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-900 font-extrabold px-6 py-3.5 rounded-2xl shadow-md transition flex items-center gap-2 text-sm sm:text-base">
+                <span>Mulai Belajar Sekarang</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </button>
+              <button type="button" onclick="navigateTo('lab')" class="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-5 py-3.5 rounded-2xl transition text-sm sm:text-base">
+                Langsung ke Lab Simulasi
+              </button>
+            </div>
+          </div>
+
+          <!-- Ilustrasi Ringkas Konsep IPO -->
+          <div class="lg:col-span-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Tujuan Pembelajaran Hari Ini</div>
+            <ul class="space-y-2.5 text-sm text-teal-50">
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <span>Mengenal <strong>Arduino Uno</strong> dan konsep <em>Physical Computing</em>.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <span>Menemukan hubungan <strong>Input – Process – Output</strong> pada alat otomatis.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <span>Menguji logika percabangan <strong><span class="code-font">if...else</span></strong> &amp; memperbaiki kesalahan (<em>debugging</em>).</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pertanyaan Pemantik Interaktif (Dari Modul Ajar) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2 text-arduino-700 font-bold text-sm">
+            <span class="w-8 h-8 rounded-xl bg-arduino-50 flex items-center justify-center text-lg" aria-hidden="true">??</span>
+            <span>Pertanyaan Pemantik (Ayo Berpikir!)</span>
+          </div>
+          <p class="font-bold text-slate-900 text-base">
+            "Pernahkah kamu melihat lampu teras yang menyala otomatis saat hari mulai gelap? Menurutmu, bagaimana alat itu bisa tahu hari sudah gelap?"
+          </p>
+          <div class="space-y-2" role="group" aria-label="Pilihan tebakan awal">
+            <button type="button" onclick="checkPemantik('a')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-arduino-500 hover:bg-arduino-50/60 transition text-sm font-medium">
+              A. Lampu itu punya jam dinding di dalamnya.
+            </button>
+            <button type="button" onclick="checkPemantik('b')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-arduino-500 hover:bg-arduino-50/60 transition text-sm font-medium">
+              B. Ada sensor cahaya yang membaca gelap/terang, lalu otak mikrokontroler memutuskan menyalakan lampu.
+            </button>
+            <button type="button" onclick="checkPemantik('c')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-arduino-500 hover:bg-arduino-50/60 transition text-sm font-medium">
+              C. Lampu menebak secara acak kapan harus menyala.
+            </button>
+          </div>
+          <div id="pemantik-feedback" class="hidden rounded-2xl p-3.5 text-sm font-medium" aria-live="polite"></div>
+        </div>
+
+        <!-- Petunjuk Penggunaan Singkat -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2 text-indigo-700 font-bold text-sm">
+            <span class="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-lg" aria-hidden="true">??</span>
+            <span>Petunjuk Singkat Penggunaan</span>
+          </div>
+          <ol class="space-y-3 text-sm text-slate-600">
+            <li class="flex gap-3">
+              <span class="font-bold text-indigo-600 shrink-0">Langkah 1:</span>
+              <span>Klik bagian-bagian pada papan <strong>Arduino Uno</strong> untuk memahami fungsi setiap komponen dan alur Input–Process–Output.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="font-bold text-indigo-600 shrink-0">Langkah 2:</span>
+              <span>Masuk ke <strong>Lab Simulasi</strong>. Ubah kondisi lingkungan (cahaya, jarak tangan, kelembapan tanah) dan atur logika <span class="code-font font-semibold text-slate-800">if...else</span>, lalu amati perubahan langsungnya!</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="font-bold text-indigo-600 shrink-0">Langkah 3:</span>
+              <span>Selesaikan 4 tantangan di <strong>Misi Debugging</strong> untuk meraih lencana <strong>Detektif Logika</strong>.</span>
+            </li>
+            <li class="flex gap-3">
+              <span class="font-bold text-indigo-600 shrink-0">Langkah 4:</span>
+              <span>Isi <strong>Refleksi</strong> singkat untuk menyimpulkan apa yang sudah kamu temukan hari ini.</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- HALAMAN 1: MATERI INTI & JELAJAH PAPAN ARDUINO UNO      -->
+    <!-- ======================================================= -->
+    <section id="view-materi" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-arduino-600">Tahap 1 • Detektif Teknologi</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Mengenal Arduino &amp; Sistem IPO</h2>
+        </div>
+        <button type="button" onclick="navigateTo('lab')" class="bg-arduino-600 hover:bg-arduino-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition self-start sm:self-auto">
+          Lanjut ke Lab Simulasi ?
+        </button>
+      </div>
+
+      <!-- Ringkasan Materi Inti (3 Kartu Ringkas Sesuai Modul) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-arduino-50 text-arduino-700 flex items-center justify-center font-extrabold text-lg">??</div>
+          <h3 class="font-bold text-slate-900">Apa itu Arduino?</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Arduino adalah platform <strong>mikrokontroler terbuka (<em>open source</em>)</strong> yang berfungsi seperti "otak kecil" untuk mengendalikan berbagai perangkat elektronik menggunakan program dari <strong>Arduino IDE</strong> atau simulator seperti <strong>Wokwi</strong>.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-extrabold text-lg">??</div>
+          <h3 class="font-bold text-slate-900">Physical Computing</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Gabungan antara <strong>perangkat keras</strong> (sensor, papan Arduino, lampu, motor) dan <strong>perangkat lunak</strong> (kode program) agar alat bisa merasakan lingkungan nyata dan bertindak otomatis membantu manusia.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-2">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-extrabold text-lg">?</div>
+          <h3 class="font-bold text-slate-900">Konsep Input – Process – Output</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>Input</strong> (sensor menerima data) ? <strong>Process</strong> (Arduino berpikir dengan aturan <span class="code-font font-semibold">if...else</span>) ? <strong>Output</strong> (lampu menyala, servo berputar, atau pompa mengalirkan air).
+          </p>
+        </div>
+      </div>
+
+      <!-- Eksplorasi Interaktif Papan Arduino Uno -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Klik Bagian-Bagian Papan Arduino Uno!</h3>
+            <p class="text-sm text-slate-600">Sentuh lingkaran bernomor pada gambar papan Arduino di bawah atau pilih tombol di samping untuk menyelidiki fungsinya.</p>
+          </div>
+          <span id="arduino-explored-counter" class="bg-arduino-50 text-arduino-700 font-bold text-xs px-3 py-1.5 rounded-full self-start sm:self-auto">
+            Dijelajahi: 1 / 6 bagian
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Diagram SVG Papan Arduino Uno Interaktif -->
+          <div class="lg:col-span-7 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <svg viewBox="0 0 520 330" class="w-full h-auto select-none" role="img" aria-label="Diagram interaktif papan Arduino Uno dengan 6 titik bagian utama">
+              <!-- Badan PCB Arduino Uno -->
+              <path d="M40 35 L465 35 L485 55 L485 285 L465 305 L40 305 Z" fill="#008184" stroke="#005f61" stroke-width="4"/>
+              <!-- Dekorasi jalur sirkuit halus -->
+              <path d="M120 120 H220 V175 H310" fill="none" stroke="#0ea5a8" stroke-width="2" opacity="0.5"/>
+              <path d="M140 245 H260 V215 H360" fill="none" stroke="#0ea5a8" stroke-width="2" opacity="0.5"/>
+
+              <!-- 1. Port USB -->
+              <rect x="18" y="65" width="70" height="58" rx="4" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+              <rect x="26" y="76" width="48" height="36" rx="2" fill="#94a3b8"/>
+              <text x="53" y="99" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">USB</text>
+
+              <!-- 2. Port Catu Daya (DC Power Jack) -->
+              <rect x="18" y="220" width="66" height="52" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+              <circle cx="34" cy="246" r="9" fill="#475569"/>
+              <text x="54" y="250" text-anchor="middle" font-size="10" font-weight="bold" fill="#e2e8f0">PWR</text>
+
+              <!-- 3. Pin Digital (Atas) -->
+              <rect x="155" y="45" width="285" height="28" rx="4" fill="#1e293b"/>
+              <g fill="#fbbf24">
+                <rect x="166" y="54" width="10" height="10" rx="1"/>
+                <rect x="184" y="54" width="10" height="10" rx="1"/>
+                <rect x="202" y="54" width="10" height="10" rx="1"/>
+                <rect x="220" y="54" width="10" height="10" rx="1"/>
+                <rect x="238" y="54" width="10" height="10" rx="1"/>
+                <rect x="256" y="54" width="10" height="10" rx="1"/>
+                <rect x="274" y="54" width="10" height="10" rx="1"/>
+                <rect x="304" y="54" width="10" height="10" rx="1"/>
+                <rect x="322" y="54" width="10" height="10" rx="1"/>
+                <rect x="340" y="54" width="10" height="10" rx="1"/>
+                <rect x="358" y="54" width="10" height="10" rx="1"/>
+                <rect x="376" y="54" width="10" height="10" rx="1"/>
+                <rect x="394" y="54" width="10" height="10" rx="1"/>
+                <rect x="412" y="54" width="10" height="10" rx="1"/>
+              </g>
+              <text x="297" y="88" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">PIN DIGITAL (0 – 13)</text>
+
+              <!-- 4. Pin Power & Analog (Bawah) -->
+              <rect x="175" y="268" width="120" height="26" rx="4" fill="#1e293b"/>
+              <text x="235" y="261" text-anchor="middle" font-size="10" font-weight="bold" fill="#e2e8f0">5V / GND</text>
+              <rect x="315" y="268" width="125" height="26" rx="4" fill="#1e293b"/>
+              <g fill="#38bdf8">
+                <rect x="327" y="276" width="10" height="10" rx="1"/>
+                <rect x="345" y="276" width="10" height="10" rx="1"/>
+                <rect x="363" y="276" width="10" height="10" rx="1"/>
+                <rect x="381" y="276" width="10" height="10" rx="1"/>
+                <rect x="399" y="276" width="10" height="10" rx="1"/>
+                <rect x="417" y="276" width="10" height="10" rx="1"/>
+              </g>
+              <text x="378" y="261" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">PIN ANALOG (A0–A5)</text>
+
+              <!-- 5. Chip Mikrokontroler (Otak Arduino) -->
+              <rect x="230" y="160" width="175" height="58" rx="5" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+              <text x="318" y="187" text-anchor="middle" font-size="12" font-weight="bold" fill="#e2e8f0">ATmega328P</text>
+              <text x="318" y="204" text-anchor="middle" font-size="10" fill="#94a3b8">MIKROKONTROLER (OTAK)</text>
+
+              <!-- 6. Tombol Reset -->
+              <rect x="108" y="52" width="32" height="32" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+              <circle cx="124" cy="68" r="9" fill="#ef4444"/>
+
+              <!-- LED Indikator (ON & Pin 13) -->
+              <circle cx="185" cy="126" r="7" fill="#22c55e" stroke="#ffffff" stroke-width="2"/>
+              <text x="200" y="130" font-size="10" font-weight="bold" fill="#ffffff">LED ON</text>
+              <circle cx="268" cy="126" r="7" fill="#facc15" stroke="#ffffff" stroke-width="2"/>
+              <text x="282" y="130" font-size="10" font-weight="bold" fill="#ffffff">LED 13</text>
+
+              <!-- Label UNO -->
+              <text x="115" y="180" font-size="22" font-weight="900" fill="#ffffff" letter-spacing="1">ARDUINO</text>
+              <text x="115" y="202" font-size="16" font-weight="800" fill="#fde047">UNO</text>
+
+              <!-- HOTSPOT INTERAKTIF (6 TITIK YANG DAPAT DIKLIK) -->
+              <g onclick="selectArduinoPart('usb')" class="cursor-pointer" role="button" tabindex="0" aria-label="Pilih Port USB">
+                <circle id="hs-usb" cx="53" cy="94" r="16" fill="#f59e0b" stroke="#ffffff" stroke-width="3" class="hotspot-pulse"/>
+                <text x="53" y="99" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">1</text>
+              </g>
+              <g onclick="selectArduinoPart('reset')" class="cursor-pointer" role="button" tabindex="0" aria-label="Pilih Tombol Reset">
+                <circle id="hs-reset" cx="124" cy="68" r="15" fill="#f59e0b" stroke="#ffffff" stroke-width="3"/>
+                <text x="124" y="73" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">2</text>
+              </g>
+              <g onclick="selectArduinoPart('digital')" class="cursor-pointer" role="button" tabindex="0" aria-label="Pilih Pin Digital">
+                <circle id="hs-digital" cx="300" cy="59" r="16" fill="#f59e0b" stroke="#ffffff" stroke-width="3"/>
+                <text x="300" y="64" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">3</text>
+              </g>
+              <g onclick="selectArduinoPart('mcu')" class="cursor-pointer" role="button" tabindex="0" aria-label="Pilih Mikrokontroler">
+                <circle id="hs-mcu" cx="318" cy="189" r="16" fill="#f59e0b" stroke="#ffffff" stroke-width="3"/>
+                <text x="318" y="194" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">4</text>
+              </g>
+              <g onclick="selectArduinoPart('analog')" class="cursor-pointer" role="button" tabindex="0" aria-label="Pilih Pin Analog">
+                <circle id="hs-analog" cx="378" cy="281" r="16" fill="#f59e0b" stroke="#ffffff" stroke-width="3"/>
+                <text x="378" y="286" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">5</text>
+              </g>
+              <g onclick="selectArduinoPart('power')" class="cursor-pointer" role="button" tabindex="0" aria-label="Pilih Catu Daya dan LED Indikator">
+                <circle id="hs-power" cx="53" cy="246" r="16" fill="#f59e0b" stroke="#ffffff" stroke-width="3"/>
+                <text x="53" y="251" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">6</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Panel Info Bagian Arduino + Tombol Alternatif Teks (Aksesibel) -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Daftar bagian papan Arduino Uno">
+              <button type="button" onclick="selectArduinoPart('usb')" id="btn-part-usb" class="part-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition">1. Port USB</button>
+              <button type="button" onclick="selectArduinoPart('reset')" id="btn-part-reset" class="part-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition">2. Tombol Reset</button>
+              <button type="button" onclick="selectArduinoPart('digital')" id="btn-part-digital" class="part-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition">3. Pin Digital</button>
+              <button type="button" onclick="selectArduinoPart('mcu')" id="btn-part-mcu" class="part-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition">4. Mikrokontroler</button>
+              <button type="button" onclick="selectArduinoPart('analog')" id="btn-part-analog" class="part-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition">5. Pin Analog</button>
+              <button type="button" onclick="selectArduinoPart('power')" id="btn-part-power" class="part-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition">6. Catu Daya &amp; LED</button>
+            </div>
+
+            <div id="arduino-part-detail" class="bg-arduino-50/70 border border-arduino-100 rounded-2xl p-5 space-y-2.5" aria-live="polite">
+              <!-- Diisi dinamis oleh JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Cepat Studi Kasus Detektif Teknologi (Sesuai Pertemuan 1 & 2) -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Peta Input – Process – Output pada 3 Alat Otomatis</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
+            <div class="font-extrabold text-amber-900 flex items-center gap-2"><span>??</span> Lampu Teras Otomatis</div>
+            <p><strong class="text-slate-800">Input:</strong> Sensor Cahaya (LDR)</p>
+            <p><strong class="text-slate-800">Process:</strong> Arduino cek gelap/terang</p>
+            <p><strong class="text-slate-800">Output:</strong> Lampu LED menyala/mati</p>
+            <p class="text-xs text-amber-800 pt-1 border-t border-amber-200">Manfaat: Menghemat listrik saat siang hari.</p>
+          </div>
+          <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-4 space-y-2">
+            <div class="font-extrabold text-sky-900 flex items-center gap-2"><span>???</span> Tempat Sampah Otomatis</div>
+            <p><strong class="text-slate-800">Input:</strong> Sensor Ultrasonik (jarak)</p>
+            <p><strong class="text-slate-800">Process:</strong> Arduino cek jarak tangan</p>
+            <p><strong class="text-slate-800">Output:</strong> Motor Servo buka tutup</p>
+            <p class="text-xs text-sky-800 pt-1 border-t border-sky-200">Manfaat: Tangan tetap higienis &amp; bau tidak menyebar.</p>
+          </div>
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
+            <div class="font-extrabold text-emerald-900 flex items-center gap-2"><span>??</span> Penyiram Tanaman Otomatis</div>
+            <p><strong class="text-slate-800">Input:</strong> Sensor Kelembapan Tanah</p>
+            <p><strong class="text-slate-800">Process:</strong> Arduino cek kering/basah</p>
+            <p><strong class="text-slate-800">Output:</strong> Pompa Air aktif/berhenti</p>
+            <p class="text-xs text-emerald-800 pt-1 border-t border-emerald-200">Manfaat: Tanaman terawat teratur &amp; hemat air.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- HALAMAN 2: LABORATORIUM SIMULASI INTERAKTIF             -->
+    <!-- ======================================================= -->
+    <section id="view-lab" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-arduino-600">Tahap 2 • Eksplorasi Sebab–Akibat</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Laboratorium Simulasi Sistem Otomatis</h2>
+        </div>
+        <button type="button" onclick="navigateTo('misi')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-4 py-2.5 rounded-xl text-sm transition self-start sm:self-auto">
+          Coba Misi Debugging ?
+        </button>
+      </div>
+
+      <!-- Catatan Model Pembelajaran Sederhana -->
+      <div class="bg-sky-50 border border-sky-200 text-sky-900 rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start gap-2.5">
+        <span class="text-base shrink-0" aria-hidden="true">??</span>
+        <p>
+          <strong>Catatan Belajar:</strong> Simulasi ini adalah <strong>model pembelajaran sederhana</strong> agar kamu mudah melihat hubungan <em>Input – Process – Output</em> dan logika <span class="code-font font-semibold">if...else</span>. Pada rangkaian nyata atau Wokwi, terdapat detail tambahan seperti nilai hambatan resistor, jenis pin, dan arus listrik.
+        </p>
+      </div>
+
+      <!-- Pemilih 4 Proyek Sesuai Modul Ajar -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" role="tablist" aria-label="Pilih Proyek Simulasi">
+        <button type="button" id="tab-sim-lampu" onclick="switchSimProject('lampu')" class="sim-tab p-3.5 rounded-2xl border-2 text-left transition flex flex-col gap-1">
+          <span class="text-xl">??</span>
+          <span class="font-bold text-sm">Lampu Teras Otomatis</span>
+          <span class="text-xs opacity-80">Sensor LDR + LED</span>
+        </button>
+        <button type="button" id="tab-sim-sampah" onclick="switchSimProject('sampah')" class="sim-tab p-3.5 rounded-2xl border-2 text-left transition flex flex-col gap-1">
+          <span class="text-xl">???</span>
+          <span class="font-bold text-sm">Tempat Sampah Otomatis</span>
+          <span class="text-xs opacity-80">Ultrasonik + Micro Servo</span>
+        </button>
+        <button type="button" id="tab-sim-tanaman" onclick="switchSimProject('tanaman')" class="sim-tab p-3.5 rounded-2xl border-2 text-left transition flex flex-col gap-1">
+          <span class="text-xl">??</span>
+          <span class="font-bold text-sm">Penyiram Tanaman</span>
+          <span class="text-xs opacity-80">Kelembapan + Pompa Air</span>
+        </button>
+        <button type="button" id="tab-sim-led" onclick="switchSimProject('led')" class="sim-tab p-3.5 rounded-2xl border-2 text-left transition flex flex-col gap-1">
+          <span class="text-xl">?</span>
+          <span class="font-bold text-sm">LED Kedip &amp; Tombol</span>
+          <span class="text-xs opacity-80">setup(), loop(), Push Button</span>
+        </button>
+      </div>
+
+      <!-- Area Utama Simulasi (Visualisasi + Panel Kontrol) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- KOLOM KIRI: Visualisasi Langsung + Diagram Alur IPO -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 id="sim-visual-title" class="font-extrabold text-slate-900 text-base sm:text-lg">Visualisasi Langsung</h3>
+              <span id="sim-status-pill" class="px-3 py-1 rounded-full text-xs font-extrabold">STATUS</span>
+            </div>
+
+            <!-- Wadah SVG Visualisasi Dinamis -->
+            <div id="sim-canvas-container" class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
+              <!-- Diisi SVG dinamis sesuai proyek aktif -->
+            </div>
+
+            <!-- Alternatif Teks Aksesibel & Penjelasan Sebab-Akibat -->
+            <div id="sim-explanation-box" class="rounded-2xl p-4 border text-sm leading-relaxed" aria-live="polite">
+              <!-- Penjelasan otomatis kenapa output berubah -->
+            </div>
+          </div>
+
+          <!-- Diagram Alur IPO Live (Input -> Process -> Output) -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Alur Kerja Sistem Saat Ini (IPO)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch text-sm">
+              <div id="ipo-input-card" class="rounded-2xl p-3.5 border-2 border-sky-200 bg-sky-50 space-y-1">
+                <div class="text-xs font-extrabold text-sky-700 uppercase">1. Input (Sensor)</div>
+                <div id="ipo-input-val" class="font-bold text-slate-900">—</div>
+              </div>
+              <div id="ipo-process-card" class="rounded-2xl p-3.5 border-2 border-arduino-500 bg-arduino-50 space-y-1">
+                <div class="text-xs font-extrabold text-arduino-700 uppercase">2. Process (Arduino)</div>
+                <div id="ipo-process-val" class="font-bold text-slate-900 code-font text-xs">—</div>
+              </div>
+              <div id="ipo-output-card" class="rounded-2xl p-3.5 border-2 border-emerald-200 bg-emerald-50 space-y-1">
+                <div class="text-xs font-extrabold text-emerald-700 uppercase">3. Output (Aktuator)</div>
+                <div id="ipo-output-val" class="font-bold text-slate-900">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KOLOM KANAN: Kontrol Variabel, Program Arduino & Catatan Eksperimen -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Panel Kontrol Interaktif -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-slate-900 text-base">Panel Kontrol Eksperimen</h3>
+              <button type="button" onclick="resetCurrentSim()" class="text-xs font-bold text-arduino-700 hover:underline">
+                Reset Nilai Awal
+              </button>
+            </div>
+
+            <!-- Kontrol 1: Variabel Lingkungan / Masukan (Berubah sesuai proyek) -->
+            <div id="sim-controls-area" class="space-y-4">
+              <!-- Diisi dinamis oleh JS -->
+            </div>
+
+            <!-- Kontrol 2: Simulasi Kerusakan Sensor (Khusus proyek sensor, menjawab pertanyaan pemantik modul) -->
+            <div id="sensor-fault-wrapper" class="pt-3 border-t border-slate-100">
+              <label class="flex items-center justify-between gap-3 cursor-pointer p-3 rounded-2xl bg-rose-50/70 border border-rose-200">
+                <div>
+                  <div class="text-sm font-bold text-rose-900">Uji Sensor Rusak / Kabel Lepas</div>
+                  <div class="text-xs text-rose-700">Lihat apa yang terjadi jika Arduino tidak menerima data sensor!</div>
+                </div>
+                <input type="checkbox" id="toggle-sensor-fault" onchange="toggleSensorFault()" class="w-5 h-5 accent-rose-600 rounded cursor-pointer shrink-0" />
+              </label>
+            </div>
+
+            <!-- Tombol Catat Skenario Eksperimen -->
+            <button type="button" onclick="logExperiment()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-2xl text-sm transition flex items-center justify-center gap-2">
+              <span>?? Catat Hasil Skenario Ini untuk Dibandingkan</span>
+            </button>
+          </div>
+
+          <!-- Cuplikan Kode Arduino Live -->
+          <div class="bg-slate-900 text-slate-100 rounded-3xl p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Kode Program Arduino IDE</span>
+              <span id="code-branch-indicator" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                Cabang IF aktif
+              </span>
+            </div>
+            <pre id="sim-code-preview" class="code-font text-xs leading-relaxed overflow-x-auto text-slate-100 bg-slate-950/70 rounded-2xl p-3.5 border border-slate-800"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Perbandingan Skenario (Murid Membandingkan Hasil Percobaan) -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base">Tabel Catatan Eksperimenmu</h3>
+            <p class="text-xs text-slate-500">Ubah slider beberapa kali lalu klik "Catat Hasil Skenario" untuk membandingkan sebab dan akibatnya.</p>
+          </div>
+          <button type="button" onclick="clearExperimentLog()" class="text-xs font-semibold text-slate-500 hover:text-rose-600">
+            Hapus Catatan
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-bold">Proyek</th>
+                <th class="py-2 pr-3 font-bold">Input (Kondisi)</th>
+                <th class="py-2 pr-3 font-bold">Aturan Program</th>
+                <th class="py-2 font-bold">Output (Hasil)</th>
+              </tr>
+            </thead>
+            <tbody id="experiment-log-body" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="4" class="py-4 text-center text-slate-400 italic">Belum ada catatan. Coba ubah kontrol di atas lalu simpan hasil percobaanmu!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- HALAMAN 3: MISI DETEKTIF & DEBUGGING                    -->
+    <!-- ======================================================= -->
+    <section id="view-misi" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Tahap 3 • Tantangan &amp; Debugging</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Misi Detektif Logika</h2>
+          <p class="text-sm text-slate-600 mt-1">Bantu memperbaiki alat otomatis yang sedang error dengan memilih logika <span class="code-font font-semibold">if...else</span> yang tepat!</p>
+        </div>
+        <div id="badge-status-banner" class="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-2.5 rounded-2xl text-sm font-bold flex items-center gap-2 self-start sm:self-auto">
+          <span>??</span>
+          <span id="badge-status-text">Selesaikan 4 Misi untuk Lencana!</span>
+        </div>
+      </div>
+
+      <!-- Lencana Penghargaan (Muncul saat semua misi selesai) -->
+      <div id="detective-award-card" class="hidden bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-900 rounded-3xl p-6 shadow-md border-2 border-amber-500 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-white/80 flex items-center justify-center text-4xl shadow-sm shrink-0">??</div>
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Selamat! Penghargaan Diraih</div>
+            <h3 class="text-xl sm:text-2xl font-extrabold">Lencana "Detektif Logika"</h3>
+            <p class="text-sm font-medium text-amber-950">Kamu berhasil menganalisis Input–Process–Output dan memperbaiki semua kesalahan (<em>debugging</em>) sistem otomatis!</p>
+          </div>
+        </div>
+        <button type="button" onclick="navigateTo('refleksi')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-3 rounded-2xl text-sm whitespace-nowrap transition">
+          Lanjut ke Refleksi ?
+        </button>
+      </div>
+
+      <!-- Daftar 4 Misi Interaktif -->
+      <div id="missions-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Diisi oleh JavaScript -->
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- HALAMAN 4: REFLEKSI & SIMPULAN                          -->
+    <!-- ======================================================= -->
+    <section id="view-refleksi" class="hidden space-y-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Tahap 4 • Penutup &amp; Simpulan</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Refleksi &amp; Rangkuman Belajar</h2>
+      </div>
+
+      <!-- Rangkuman Materi Sesuai Penutup Modul Ajar -->
+      <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-3xl p-6 space-y-3">
+        <h3 class="font-extrabold text-emerald-900 text-lg">?? Rangkuman Penting Hari Ini</h3>
+        <ul class="space-y-2 text-sm text-emerald-950 leading-relaxed list-disc pl-5">
+          <li><strong>Arduino Uno</strong> adalah papan mikrokontroler terbuka yang menjadi pusat pengolah data (<em>Process</em>) pada proyek <em>Physical Computing</em>.</li>
+          <li>Sistem otomatis bekerja mengikuti alur <strong>Input (Sensor) ? Process (Arduino) ? Output (LED / Motor Servo / Pompa Air)</strong>.</li>
+          <li>Program Arduino memiliki dua bagian utama: <span class="code-font font-semibold">setup()</span> (dijalankan sekali untuk pengaturan awal) dan <span class="code-font font-semibold">loop()</span> (dijalankan berulang terus-menerus).</li>
+          <li>Logika percabangan <strong><span class="code-font font-semibold">if...else</span></strong> (<em>Jika... Maka... Jika tidak...</em>) sangat penting agar alat dapat mengambil keputusan otomatis berdasarkan data sensor.</li>
+          <li><strong>Debugging</strong> adalah proses mencari dan memperbaiki kesalahan pada rangkaian atau kode program secara teliti dan sistematis.</li>
+        </ul>
+      </div>
+
+      <!-- Formulir Refleksi Diri (Tanpa Meminta Data Pribadi) -->
+      <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-lg">?? Cek Perasaan &amp; Refleksi Belajarmu</h3>
+          <p class="text-sm text-slate-600">Refleksi ini hanya ditampilkan di layarmu sendiri untuk membantu mengingat pelajaran (tidak mengumpulkan data pribadi).</p>
+        </div>
+
+        <!-- Pertanyaan Refleksi 1: Tingkat Pemahaman -->
+        <div class="space-y-2">
+          <div class="text-sm font-bold text-slate-800">1. Bagaimana pemahamanmu tentang konsep Input–Process–Output &amp; logika <span class="code-font">if...else</span> hari ini?</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" onclick="selectMood('paham')" id="mood-paham" class="mood-btn p-3.5 rounded-2xl border-2 border-slate-200 text-left hover:border-emerald-500 transition">
+              <div class="text-xl mb-1">??</div>
+              <div class="font-bold text-sm">Sangat Paham</div>
+              <div class="text-xs text-slate-500">Siap praktik merakit di Wokwi / Arduino asli!</div>
+            </button>
+            <button type="button" onclick="selectMood('lumayan')" id="mood-lumayan" class="mood-btn p-3.5 rounded-2xl border-2 border-slate-200 text-left hover:border-amber-500 transition">
+              <div class="text-xl mb-1">??</div>
+              <div class="font-bold text-sm">Cukup Paham</div>
+              <div class="text-xs text-slate-500">Masih ingin mencoba lagi beberapa simulasi.</div>
+            </button>
+            <button type="button" onclick="selectMood('bantuan')" id="mood-bantuan" class="mood-btn p-3.5 rounded-2xl border-2 border-slate-200 text-left hover:border-sky-500 transition">
+              <div class="text-xl mb-1">??</div>
+              <div class="font-bold text-sm">Perlu Bimbingan</div>
+              <div class="text-xs text-slate-500">Ingin berdiskusi lagi bersama guru &amp; teman.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pertanyaan Refleksi 2: Teks Bebas -->
+        <div class="space-y-2">
+          <label for="refleksi-text-1" class="block text-sm font-bold text-slate-800">
+            2. Mengapa logika percabangan (<span class="code-font">if...else</span>) sangat penting dalam sistem otomatis?
+          </label>
+          <textarea id="refleksi-text-1" rows="2" placeholder="Contoh: Agar Arduino tahu kapan harus menyalakan atau mematikan alat sesuai sensor..." class="w-full rounded-2xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-arduino-500"></textarea>
+        </div>
+
+        <!-- Pertanyaan Refleksi 3: Pengamatan Lingkungan (Tindak Lanjut Modul) -->
+        <div class="space-y-2">
+          <label for="refleksi-text-2" class="block text-sm font-bold text-slate-800">
+            3. Sebutkan 1 alat otomatis lain di rumah/sekolahmu dan tebak apa Input serta Output-nya!
+          </label>
+          <textarea id="refleksi-text-2" rows="2" placeholder="Contoh: Pintu otomatis mall — Input: sensor gerak, Output: pintu bergeser terbuka..." class="w-full rounded-2xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-arduino-500"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" onclick="submitReflection()" class="bg-arduino-600 hover:bg-arduino-700 text-white font-bold px-6 py-3 rounded-2xl text-sm transition">
+            Simpan &amp; Lihat Ringkasan Refleksi
+          </button>
+          <button type="button" onclick="navigateTo('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-5 py-3 rounded-2xl text-sm transition">
+            Kembali ke Halaman Awal
+          </button>
+        </div>
+
+        <!-- Umpan Balik Otomatis Refleksi -->
+        <div id="refleksi-summary-box" class="hidden rounded-2xl p-5 bg-arduino-50 border border-arduino-200 text-sm space-y-2" aria-live="polite"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- FOOTER RINGKAS                                            -->
+  <!-- ========================================================= -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div><strong>MIM Unggulan Kota Gorontalo</strong> • Informatika Kelas V (Fase C)</div>
+      <div>Penyusun Modul: <strong>Sarif Karim, S.Kom</strong> • Tahun Pelajaran 2025/2026</div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- LOGIKA INTERAKTIF APLIKASI (JAVASCRIPT MANDIRI)           -->
+  <!-- ========================================================= -->
+  <script>
+    // =========================================================================
+    // 1. STATE GLOBAL APLIKASI
+    // =========================================================================
+    const state = {
+      currentView: 'home',
+      exploredParts: new Set(['usb']),
+      activePart: 'usb',
+      simProject: 'lampu', // 'lampu' | 'sampah' | 'tanaman' | 'led'
+      sensorFault: false,
+
+      // Variabel simulasi tiap proyek (nilai awal masuk akal sesuai kondisi nyata)
+      lampu: {
+        cahaya: 25,        // 0 (Gelap Pekat) - 100 (Siang Terik)
+        threshold: 45,     // Batas gelap
+        operator: '<',     // '<' atau '>'
+        actionIfTrue: 'ON' // 'ON' atau 'OFF'
+      },
+      sampah: {
+        jarak: 20,         // 5 cm - 100 cm
+        threshold: 30,     // Batas buka tutup
+        operator: '<=',    // '<=' atau '>'
+      },
+      tanaman: {
+        kelembapan: 30,    // 0% (Sangat Kering) - 100% (Basah)
+        threshold: 45,     // Batas menyiram
+        operator: '<',     // '<' atau '>'
+      },
+      led: {
+        mode: 'blink',     // 'blink' | 'button'
+        onDuration: 800,   // ms
+        offDuration: 800,  // ms
+        isRunning: true,
+        ledState: true,
+        buttonPressed: false
+      },
+
+      experimentLogs: [],
+      solvedMissions: new Set(),
+      selectedMood: null
+    };
+
+    let ledTimerId = null;
+
+    // =========================================================================
+    // 2. DATA BAGIAN PAPAN ARDUINO UNO (EKSTRAKSI DARI MODUL AJAR)
+    // =========================================================================
+    const arduinoPartsData = {
+      usb: {
+        title: '1. Port USB',
+        role: 'Penghubung & Unggah Program',
+        badgeColor: 'bg-sky-100 text-sky-800',
+        desc: 'Digunakan untuk menghubungkan papan Arduino Uno ke komputer/laptop agar kita bisa mengunggah kode program dari Arduino IDE sekaligus menyuplai daya listrik saat berlatih.',
+        example: 'Contoh: Mengirim program lampu otomatis dari laptop ke papan Arduino.'
+      },
+      reset: {
+        title: '2. Tombol Reset',
+        role: 'Mengulang Program',
+        badgeColor: 'bg-rose-100 text-rose-800',
+        desc: 'Jika ditekan, papan Arduino akan memulai ulang (restart) program dari bagian awal setup() lalu kembali masuk ke loop().',
+        example: 'Contoh: Mengulang pengujian rangkaian saat sedang melakukan debugging.'
+      },
+      digital: {
+        title: '3. Pin Digital (0 – 13)',
+        role: 'Input / Output Digital (ON atau OFF)',
+        badgeColor: 'bg-amber-100 text-amber-800',
+        desc: 'Pin untuk membaca atau mengirim sinyal digital yang hanya punya dua kondisi: HIGH (nyala / 1) atau LOW (mati / 0). Cocok untuk LED, tombol Push Button, Motor Servo, dan Sensor Ultrasonik.',
+        example: 'Contoh: Pin 13 untuk menyalakan LED, Pin 9 untuk menggerakkan Micro Servo.'
+      },
+      mcu: {
+        title: '4. Mikrokontroler ATmega328P',
+        role: 'Process (Otak Arduino)',
+        badgeColor: 'bg-arduino-100 text-arduino-900',
+        desc: 'Inilah "otak" utama Arduino! Chip ini menyimpan program yang kita buat, membaca data dari sensor, membandingkannya dengan logika if...else, lalu memberi perintah ke output.',
+        example: 'Contoh: Memutuskan menyalakan pompa air jika tanah terdeteksi kering.'
+      },
+      analog: {
+        title: '5. Pin Analog (A0 – A5)',
+        role: 'Input Sensor Nilai Bertingkat',
+        badgeColor: 'bg-indigo-100 text-indigo-800',
+        desc: 'Digunakan untuk membaca sinyal dari sensor yang nilainya berubah secara bertahap (bukan sekadar ON/OFF), misalnya tingkat kecerahan cahaya atau tingkat kelembapan tanah.',
+        example: 'Contoh: Pin A0 membaca nilai Sensor Cahaya (LDR) atau Sensor Kelembapan Tanah.'
+      },
+      power: {
+        title: '6. Catu Daya (Power) & LED Indikator',
+        role: 'Sumber Listrik & Tanda Aktif',
+        badgeColor: 'bg-emerald-100 text-emerald-800',
+        desc: 'Port Power menyuplai listrik dari baterai/adaptor agar Arduino bisa bekerja tanpa laptop. LED Indikator ON menyala hijau jika papan sudah mendapat listrik dengan baik.',
+        example: 'Contoh: Tempat sampah otomatis bisa diletakkan di depan kelas menggunakan daya baterai.'
+      }
+    };
+
+    // =========================================================================
+    // 3. DATA 4 MISI DETEKTIF & DEBUGGING (SELARAS DENGAN TP MODUL)
+    // =========================================================================
+    const missionsData = [
+      {
+        id: 'm1',
+        tag: 'Misi 1 • Debugging Lampu Teras',
+        title: 'Lampu Teras Malah Menyala di Siang Hari!',
+        scenario: 'Lampu teras sekolah menyala terang saat matahari terik (cahaya = 85), tetapi padam saat malam gelap (cahaya = 15). Ternyata kodenya tertulis: if (cahaya > 40) { lampu = NYALA; }',
+        question: 'Perbaikan logika mana yang benar agar lampu menyala saat gelap?',
+        options: [
+          { key: 'a', text: 'Ubah menjadi: if (cahaya < 40) { lampu = NYALA; } else { lampu = MATI; }' },
+          { key: 'b', text: 'Ubah menjadi: if (cahaya > 90) { lampu = NYALA; }' },
+          { key: 'c', text: 'Hapus sensor cahaya (LDR) dari rangkaian.' }
+        ],
+        correct: 'a',
+        successMsg: 'Tepat sekali! Saat malam hari nilai cahaya kecil (< 40), sehingga simbol ">" harus diperbaiki menjadi "<" agar lampu menyala ketika gelap dan mati ketika terang.',
+        hintMsg: 'Coba perhatikan: saat malam gelap, nilai cahaya itu KECIL (misal 15). Tanda perbandingan apa yang cocok untuk nilai lebih kecil dari 40?'
+      },
+      {
+        id: 'm2',
+        tag: 'Misi 2 • Debugging Tempat Sampah Otomatis',
+        title: 'Tutup Tempat Sampah Tidak Mau Terbuka!',
+        scenario: 'Tangan siswa sudah sangat dekat di depan sensor ultrasonik (jarak = 12 cm), tetapi tutup tempat sampah tetap tertutup. Kodenya tertulis: if (jarak <= 30) { servo.write(0); } else { servo.write(90); }',
+        question: 'Di mana letak kesalahan logika pada sudut Motor Servo tersebut?',
+        options: [
+          { key: 'a', text: 'Sensor ultrasonik tidak bisa mengukur jarak tangan.' },
+          { key: 'b', text: 'Sudut servo terbalik! Seharusnya saat jarak <= 30 cm, servo ke 90° (terbuka), dan else ke 0° (tertutup).' },
+          { key: 'c', text: 'Batas jarak harus diubah menjadi 0 cm.' }
+        ],
+        correct: 'b',
+        successMsg: 'Hebat! Kamu menemukan bug terbalik pada perintah output. Saat jarak <= 30 cm, servo harus memutar tutup ke 90° (buka) agar tangan tetap higienis tanpa menyentuh tong.',
+        hintMsg: 'Ingat: sudut 0° berarti tutup tertutup rapat, sedangkan sudut 90° berarti tutup terangkat terbuka. Cek lagi isi perintah di dalam if!'
+      },
+      {
+        id: 'm3',
+        tag: 'Misi 3 • Analisis Penyiram Tanaman',
+        title: 'Tanaman Sudah Basah, Pompa Air Harus Bagaimana?',
+        scenario: 'Di kebun sekolah, hujan baru saja turun sehingga sensor kelembapan tanah membaca 85% (tanah sangat basah). Batas kering ditetapkan 45%.',
+        question: 'Sesuai aturan if (kelembapan < 45), tindakan apa yang harus dilakukan Arduino?',
+        options: [
+          { key: 'a', text: 'Menyalakan pompa air terus-menerus agar air meluap.' },
+          { key: 'b', text: 'Menjalankan bagian ELSE, yaitu mematikan pompa air agar hemat air dan akar tidak busuk.' },
+          { key: 'c', text: 'Mematikan papan Arduino secara permanen.' }
+        ],
+        correct: 'b',
+        successMsg: 'Benar! Karena 85% tidak kurang dari 45%, kondisi IF tidak terpenuhi. Arduino menjalankan cabang ELSE untuk mematikan pompa air.',
+        hintMsg: 'Bandingkan nilai sensor (85%) dengan batas (45%). Apakah 85 lebih kecil dari 45?'
+      },
+      {
+        id: 'm4',
+        tag: 'Misi 4 • Struktur Program Arduino',
+        title: 'LED Hanya Berkedip Sekali Lalu Berhenti!',
+        scenario: 'Seorang teman menaruh perintah menyalakan dan mematikan LED di dalam fungsi void setup(), sedangkan void loop() dibiarkan kosong. Akibatnya LED hanya menyala sekali saja.',
+        question: 'Bagaimana cara memperbaikinya agar LED berkedip otomatis berulang-ulang?',
+        options: [
+          { key: 'a', text: 'Pindahkan perintah nyala-tunggu-mati LED ke dalam void loop().' },
+          { key: 'b', text: 'Hapus fungsi void setup() dan void loop().' },
+          { key: 'c', text: 'Ganti lampu LED dengan kabel saja.' }
+        ],
+        correct: 'a',
+        successMsg: 'Sempurna! Fungsi setup() hanya dijalankan 1 kali saat awal, sedangkan loop() dijalankan berulang terus-menerus sehingga LED bisa berkedip otomatis!',
+        hintMsg: 'Ingat perbedaan setup() dan loop(): mana yang dijalankan satu kali dan mana yang berulang terus-menerus?'
+      }
+    ];
+
+    // =========================================================================
+    // 4. NAVIGASI HALAMAN
+    // =========================================================================
+    function navigateTo(viewName) {
+      try {
+        state.currentView = viewName;
+        const views = ['home', 'materi', 'lab', 'misi', 'refleksi'];
+        views.forEach(v => {
+          const el = document.getElementById('view-' + v);
+          if (el) el.classList.toggle('hidden', v !== viewName);
+        });
+
+        // Tampilkan navbar kecuali di halaman beranda awal
+        const navbar = document.getElementById('main-navbar');
+        if (navbar) navbar.classList.toggle('hidden', viewName === 'home');
+
+        // Perbarui gaya tombol navigasi aktif
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isActive = btn.dataset.nav === viewName;
+          btn.className = 'nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ' + (
+            isActive
+              ? 'bg-arduino-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          );
+        });
+
+        // Kelola timer LED agar hanya jalan saat mode LED aktif di halaman Lab
+        if (viewName === 'lab') {
+          renderSimControls();
+          updateSimView();
+          manageLedTimer();
+        } else {
+          stopLedTimer();
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        console.error('Kesalahan navigasi:', err);
+      }
+    }
+
+    // =========================================================================
+    // 5. PERTANYAAN PEMANTIK DI HALAMAN AWAL
+    // =========================================================================
+    function checkPemantik(choice) {
+      const box = document.getElementById('pemantik-feedback');
+      box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-amber-50', 'text-amber-900', 'border-amber-200', 'border');
+      if (choice === 'b') {
+        box.classList.add('bg-emerald-50', 'text-emerald-900', 'border', 'border-emerald-200');
+        box.innerHTML = '<strong>Tepat sekali!</strong> Lampu otomatis menggunakan <strong>sensor cahaya (LDR)</strong> sebagai mata (Input) dan <strong>mikrokontroler Arduino</strong> sebagai otak (Process) untuk memutuskan kapan lampu harus menyala.';
+      } else {
+        box.classList.add('bg-amber-50', 'text-amber-900', 'border', 'border-amber-200');
+        box.innerHTML = '<strong>Hampir tepat, coba pikirkan lagi!</strong> Bagaimana jika mendung gelap datang di siang hari? Alat otomatis perlu <em>merasakan</em> cahaya lingkungan menggunakan <strong>sensor</strong> dan <strong>otak mikrokontroler</strong>.';
+      }
+    }
+
+    // =========================================================================
+    // 6. EKSPLORASI PAPAN ARDUINO UNO (HALAMAN 1)
+    // =========================================================================
+    function selectArduinoPart(partKey) {
+      const data = arduinoPartsData[partKey];
+      if (!data) return;
+
+      state.activePart = partKey;
+      state.exploredParts.add(partKey);
+
+      // Perbarui tampilan hotspot di SVG
+      Object.keys(arduinoPartsData).forEach(k => {
+        const circle = document.getElementById('hs-' + k);
+        const pill = document.getElementById('btn-part-' + k);
+        const isCurrent = k === partKey;
+
+        if (circle) {
+          circle.setAttribute('fill', isCurrent ? '#22c55e' : '#f59e0b');
+          if (isCurrent) circle.classList.add('hotspot-pulse');
+          else circle.classList.remove('hotspot-pulse');
+        }
+        if (pill) {
+          pill.className = 'part-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition ' + (
+            isCurrent
+              ? 'bg-arduino-600 text-white border-arduino-600 shadow-sm'
+              : state.exploredParts.has(k)
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          );
+        }
+      });
+
+      // Perbarui penghitung eksplorasi
+      const counter = document.getElementById('arduino-explored-counter');
+      if (counter) {
+        const count = state.exploredParts.size;
+        counter.textContent = count === 6
+          ? '? Semua 6 bagian selesai dijelajahi!'
+          : `Dijelajahi: ${count} / 6 bagian`;
+      }
+
+      // Tampilkan penjelasan bagian terpilih
+      const detail = document.getElementById('arduino-part-detail');
+      detail.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-extrabold text-slate-900 text-base">${data.title}</h4>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full ${data.badgeColor}">${data.role}</span>
+        </div>
+        <p class="text-sm text-slate-700 leading-relaxed">${data.desc}</p>
+        <div class="bg-white/90 rounded-xl p-3 border border-arduino-100 text-xs text-slate-600">
+          <strong>${data.example}</strong>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. LABORATORIUM SIMULASI INTERAKTIF (HALAMAN 2)
+    // =========================================================================
+    function switchSimProject(projectKey) {
+      state.simProject = projectKey;
+      state.sensorFault = false;
+      const faultCheckbox = document.getElementById('toggle-sensor-fault');
+      if (faultCheckbox) faultCheckbox.checked = false;
+
+      // Perbarui gaya tab proyek
+      ['lampu', 'sampah', 'tanaman', 'led'].forEach(k => {
+        const tab = document.getElementById('tab-sim-' + k);
+        if (!tab) return;
+        const active = k === projectKey;
+        tab.className = 'sim-tab p-3.5 rounded-2xl border-2 text-left transition flex flex-col gap-1 ' + (
+          active
+            ? 'border-arduino-600 bg-arduino-50 text-arduino-900 shadow-sm'
+            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+        );
+      });
+
+      // Tampilkan opsi kerusakan sensor hanya pada proyek berbasis sensor
+      const faultWrap = document.getElementById('sensor-fault-wrapper');
+      if (faultWrap) faultWrap.classList.toggle('hidden', projectKey === 'led');
+
+      renderSimControls();
+      updateSimView();
+      manageLedTimer();
+    }
+
+    function toggleSensorFault() {
+      const cb = document.getElementById('toggle-sensor-fault');
+      state.sensorFault = cb ? cb.checked : false;
+      updateSimView();
+    }
+
+    function resetCurrentSim() {
+      state.sensorFault = false;
+      const cb = document.getElementById('toggle-sensor-fault');
+      if (cb) cb.checked = false;
+
+      if (state.simProject === 'lampu') {
+        state.lampu = { cahaya: 25, threshold: 45, operator: '<', actionIfTrue: 'ON' };
+      } else if (state.simProject === 'sampah') {
+        state.sampah = { jarak: 20, threshold: 30, operator: '<=' };
+      } else if (state.simProject === 'tanaman') {
+        state.tanaman = { kelembapan: 30, threshold: 45, operator: '<' };
+      } else if (state.simProject === 'led') {
+        state.led = { mode: 'blink', onDuration: 800, offDuration: 800, isRunning: true, ledState: true, buttonPressed: false };
+      }
+      renderSimControls();
+      updateSimView();
+      manageLedTimer();
+    }
+
+    // Merender kontrol slider & aturan logika sesuai proyek yang dipilih
+    function renderSimControls() {
+      const container = document.getElementById('sim-controls-area');
+      if (!container) return;
+
+      if (state.simProject === 'lampu') {
+        const d = state.lampu;
+        container.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm font-bold">
+              <label for="ctrl-cahaya">?? Tingkat Cahaya Lingkungan (LDR)</label>
+              <span id="lbl-cahaya" class="text-arduino-700">${d.cahaya} (${d.cahaya < 35 ? 'Gelap' : d.cahaya < 65 ? 'Sore/Mendung' : 'Terang'})</span>
+            </div>
+            <input id="ctrl-cahaya" type="range" min="0" max="100" value="${d.cahaya}" oninput="updateLampuCtrl('cahaya', Number(this.value))" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>0 (Malam Gelap)</span><span>50 (Sore)</span><span>100 (Siang Terik)</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Atur Logika Program Arduino (if...else)</div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <label for="ctrl-lampu-th">Batas Ambang Cahaya</label>
+                <span id="lbl-lampu-th" class="code-font text-arduino-700">${d.threshold}</span>
+              </div>
+              <input id="ctrl-lampu-th" type="range" min="15" max="85" value="${d.threshold}" oninput="updateLampuCtrl('threshold', Number(this.value))" class="w-full" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ctrl-lampu-op" class="block text-xs font-bold text-slate-600 mb-1">Syarat (IF)</label>
+                <select id="ctrl-lampu-op" onchange="updateLampuCtrl('operator', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold code-font">
+                  <option value="<" ${d.operator === '<' ? 'selected' : ''}>cahaya &lt; batas</option>
+                  <option value=">" ${d.operator === '>' ? 'selected' : ''}>cahaya &gt; batas</option>
+                </select>
+              </div>
+              <div>
+                <label for="ctrl-lampu-act" class="block text-xs font-bold text-slate-600 mb-1">Maka Lampu</label>
+                <select id="ctrl-lampu-act" onchange="updateLampuCtrl('actionIfTrue', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold">
+                  <option value="ON" ${d.actionIfTrue === 'ON' ? 'selected' : ''}>NYALA (HIGH)</option>
+                  <option value="OFF" ${d.actionIfTrue === 'OFF' ? 'selected' : ''}>MATI (LOW)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.simProject === 'sampah') {
+        const d = state.sampah;
+        container.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm font-bold">
+              <label for="ctrl-jarak">? Jarak Tangan ke Sensor Ultrasonik</label>
+              <span id="lbl-jarak" class="text-arduino-700">${d.jarak} cm</span>
+            </div>
+            <input id="ctrl-jarak" type="range" min="5" max="90" value="${d.jarak}" oninput="updateSampahCtrl('jarak', Number(this.value))" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>5 cm (Sangat Dekat)</span><span>45 cm</span><span>90 cm (Jauh)</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Atur Logika Program Arduino (if...else)</div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <label for="ctrl-sampah-th">Batas Jarak Deteksi</label>
+                <span id="lbl-sampah-th" class="code-font text-arduino-700">${d.threshold} cm</span>
+              </div>
+              <input id="ctrl-sampah-th" type="range" min="10" max="60" value="${d.threshold}" oninput="updateSampahCtrl('threshold', Number(this.value))" class="w-full" />
+            </div>
+            <div>
+              <label for="ctrl-sampah-op" class="block text-xs font-bold text-slate-600 mb-1">Syarat Membuka Tutup (Servo 90°)</label>
+              <select id="ctrl-sampah-op" onchange="updateSampahCtrl('operator', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold code-font">
+                <option value="<=" ${d.operator === '<=' ? 'selected' : ''}>jarak &lt;= batas (Normal)</option>
+                <option value=">" ${d.operator === '>' ? 'selected' : ''}>jarak &gt; batas (Coba logika terbalik!)</option>
+              </select>
+            </div>
+          </div>
+        `;
+      } else if (state.simProject === 'tanaman') {
+        const d = state.tanaman;
+        container.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm font-bold">
+              <label for="ctrl-lembap">?? Kelembapan Tanah</label>
+              <span id="lbl-lembap" class="text-arduino-700">${d.kelembapan}% (${d.kelembapan < 40 ? 'Kering' : d.kelembapan < 70 ? 'Lembap' : 'Basah'})</span>
+            </div>
+            <input id="ctrl-lembap" type="range" min="0" max="100" value="${d.kelembapan}" oninput="updateTanamanCtrl('kelembapan', Number(this.value))" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>0% (Kering Retak)</span><span>50% (Lembap)</span><span>100% (Basah)</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Atur Logika Program Arduino (if...else)</div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <label for="ctrl-tanaman-th">Batas Kelembapan Minimum</label>
+                <span id="lbl-tanaman-th" class="code-font text-arduino-700">${d.threshold}%</span>
+              </div>
+              <input id="ctrl-tanaman-th" type="range" min="20" max="80" value="${d.threshold}" oninput="updateTanamanCtrl('threshold', Number(this.value))" class="w-full" />
+            </div>
+            <div>
+              <label for="ctrl-tanaman-op" class="block text-xs font-bold text-slate-600 mb-1">Syarat Menyalakan Pompa Air</label>
+              <select id="ctrl-tanaman-op" onchange="updateTanamanCtrl('operator', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold code-font">
+                <option value="<" ${d.operator === '<' ? 'selected' : ''}>kelembapan &lt; batas (Normal)</option>
+                <option value=">" ${d.operator === '>' ? 'selected' : ''}>kelembapan &gt; batas (Coba logika terbalik!)</option>
+              </select>
+            </div>
+          </div>
+        `;
+      } else if (state.simProject === 'led') {
+        const d = state.led;
+        container.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="updateLedCtrl('mode', 'blink')" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition ${d.mode === 'blink' ? 'border-arduino-600 bg-arduino-50 text-arduino-900' : 'border-slate-200 text-slate-600'}">
+              ?? LED Kedip Otomatis
+            </button>
+            <button type="button" onclick="updateLedCtrl('mode', 'button')" class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition ${d.mode === 'button' ? 'border-arduino-600 bg-arduino-50 text-arduino-900' : 'border-slate-200 text-slate-600'}">
+              ?? Tombol Push Button
+            </button>
+          </div>
+          ${d.mode === 'blink' ? `
+            <div class="space-y-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="ctrl-led-on">Durasi NYALA — delay()</label>
+                  <span id="lbl-led-on" class="code-font text-arduino-700">${d.onDuration} ms</span>
+                </div>
+                <input id="ctrl-led-on" type="range" min="200" max="2000" step="100" value="${d.onDuration}" oninput="updateLedCtrl('onDuration', Number(this.value))" class="w-full" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs font-bold">
+                  <label for="ctrl-led-off">Durasi MATI — delay()</label>
+                  <span id="lbl-led-off" class="code-font text-arduino-700">${d.offDuration} ms</span>
+                </div>
+                <input id="ctrl-led-off" type="range" min="200" max="2000" step="100" value="${d.offDuration}" oninput="updateLedCtrl('offDuration', Number(this.value))" class="w-full" />
+              </div>
+              <button type="button" onclick="toggleLedRunning()" class="w-full py-2.5 rounded-xl text-xs font-bold transition ${d.isRunning ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+                ${d.isRunning ? '?? Jeda Simulasi loop()' : '?? Jalankan Simulasi loop()'}
+              </button>
+            </div>
+          ` : `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-center">
+              <p class="text-xs text-slate-600">Tekan tombol di bawah (atau klik tombol merah pada rangkaian) untuk menguji logika Push Button ? LED.</p>
+              <button type="button" onclick="togglePushButton()" class="w-full py-3.5 rounded-2xl font-extrabold text-sm transition shadow-sm ${d.buttonPressed ? 'bg-rose-600 text-white' : 'bg-white border-2 border-rose-500 text-rose-700 hover:bg-rose-50'}">
+                ${d.buttonPressed ? '?? Tombol Sedang DITEKAN (HIGH) — Klik untuk Lepas' : '? Tekan Push Button (LOW ? HIGH)'}
+              </button>
+            </div>
+          `}
+        `;
+      }
+    }
+
+    // Handler perubahan kontrol
+    function updateLampuCtrl(key, val) {
+      state.lampu[key] = val;
+      const lblC = document.getElementById('lbl-cahaya');
+      if (lblC) lblC.textContent = `${state.lampu.cahaya} (${state.lampu.cahaya < 35 ? 'Gelap' : state.lampu.cahaya < 65 ? 'Sore/Mendung' : 'Terang'})`;
+      const lblT = document.getElementById('lbl-lampu-th');
+      if (lblT) lblT.textContent = state.lampu.threshold;
+      updateSimView();
+    }
+
+    function updateSampahCtrl(key, val) {
+      state.sampah[key] = val;
+      const lblJ = document.getElementById('lbl-jarak');
+      if (lblJ) lblJ.textContent = `${state.sampah.jarak} cm`;
+      const lblT = document.getElementById('lbl-sampah-th');
+      if (lblT) lblT.textContent = `${state.sampah.threshold} cm`;
+      updateSimView();
+    }
+
+    function updateTanamanCtrl(key, val) {
+      state.tanaman[key] = val;
+      const lblL = document.getElementById('lbl-lembap');
+      if (lblL) lblL.textContent = `${state.tanaman.kelembapan}% (${state.tanaman.kelembapan < 40 ? 'Kering' : state.tanaman.kelembapan < 70 ? 'Lembap' : 'Basah'})`;
+      const lblT = document.getElementById('lbl-tanaman-th');
+      if (lblT) lblT.textContent = `${state.tanaman.threshold}%`;
+      updateSimView();
+    }
+
+    function updateLedCtrl(key, val) {
+      state.led[key] = val;
+      if (key === 'mode') {
+        renderSimControls();
+        manageLedTimer();
+      } else {
+        const lblOn = document.getElementById('lbl-led-on');
+        const lblOff = document.getElementById('lbl-led-off');
+        if (lblOn) lblOn.textContent = `${state.led.onDuration} ms`;
+        if (lblOff) lblOff.textContent = `${state.led.offDuration} ms`;
+        manageLedTimer();
+      }
+      updateSimView();
+    }
+
+    function toggleLedRunning() {
+      state.led.isRunning = !state.led.isRunning;
+      renderSimControls();
+      manageLedTimer();
+      updateSimView();
+    }
+
+    function togglePushButton() {
+      state.led.buttonPressed = !state.led.buttonPressed;
+      renderSimControls();
+      updateSimView();
+    }
+
+    // Manajemen timer kedip LED agar presisi dan tidak bocor
+    function stopLedTimer() {
+      if (ledTimerId !== null) {
+        clearTimeout(ledTimerId);
+        ledTimerId = null;
+      }
+    }
+
+    function manageLedTimer() {
+      stopLedTimer();
+      if (state.currentView !== 'lab' || state.simProject !== 'led' || state.led.mode !== 'blink' || !state.led.isRunning) {
+        return;
+      }
+      const nextWait = state.led.ledState ? state.led.onDuration : state.led.offDuration;
+      ledTimerId = setTimeout(() => {
+        state.led.ledState = !state.led.ledState;
+        updateSimView();
+        manageLedTimer();
+      }, nextWait);
+    }
+
+    // =========================================================================
+    // 8. EVALUASI LOGIKA & RENDER VISUALISASI SVG REAL-TIME
+    // =========================================================================
+    function updateSimView() {
+      const titleEl = document.getElementById('sim-visual-title');
+      const statusPill = document.getElementById('sim-status-pill');
+      const canvas = document.getElementById('sim-canvas-container');
+      const expBox = document.getElementById('sim-explanation-box');
+      const ipoIn = document.getElementById('ipo-input-val');
+      const ipoProc = document.getElementById('ipo-process-val');
+      const ipoOut = document.getElementById('ipo-output-val');
+      const codeEl = document.getElementById('sim-code-preview');
+      const branchPill = document.getElementById('code-branch-indicator');
+
+      if (!canvas) return;
+
+      // ---------- PROYEK 1: LAMPU TERAS OTOMATIS ----------
+      if (state.simProject === 'lampu') {
+        const { cahaya, threshold, operator, actionIfTrue } = state.lampu;
+        const readVal = state.sensorFault ? 0 : cahaya;
+        const conditionMet = operator === '<' ? (readVal < threshold) : (readVal > threshold);
+        const isLampOn = state.sensorFault ? false : (conditionMet ? (actionIfTrue === 'ON') : (actionIfTrue !== 'ON'));
+
+        titleEl.textContent = 'Visualisasi: Lampu Teras Otomatis (Sensor LDR)';
+        statusPill.textContent = state.sensorFault ? '?? SENSOR RUSAK' : (isLampOn ? '?? LAMPU MENYALA' : '?? LAMPU PADAM');
+        statusPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold ' + (
+          state.sensorFault ? 'bg-rose-100 text-rose-800' : (isLampOn ? 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-700')
+        );
+
+        // Warna langit menyesuaikan nilai cahaya (0 malam -> 100 siang cerah)
+        const skyColor = cahaya < 30 ? '#0f172a' : cahaya < 55 ? '#312e81' : cahaya < 75 ? '#38bdf8' : '#7dd3fc';
+        const sunY = 175 - (cahaya * 1.3);
+        const starsOpacity = cahaya < 45 ? ((45 - cahaya) / 45).toFixed(2) : 0;
+
+        canvas.innerHTML = `
+          <svg viewBox="0 0 560 270" class="w-full h-auto block" role="img" aria-label="Simulasi rumah dengan lampu teras otomatis. Cahaya ${cahaya}, lampu ${isLampOn ? 'menyala' : 'padam'}.">
+            <!-- Langit dinamis -->
+            <rect width="560" height="270" fill="${skyColor}" />
+            <!-- Bintang saat gelap -->
+            <g fill="#fef08a" opacity="${starsOpacity}">
+              <circle cx="55" cy="35" r="2.2"/><circle cx="120" cy="52" r="1.8"/><circle cx="190" cy="28" r="2.5"/>
+              <circle cx="440" cy="40" r="2"/><circle cx="505" cy="65" r="2.4"/><circle cx="385" cy="26" r="1.8"/>
+            </g>
+            <!-- Matahari / Bulan -->
+            ${cahaya >= 40
+              ? `<circle cx="90" cy="${sunY}" r="26" fill="#fde047" /><circle cx="90" cy="${sunY}" r="35" fill="#fde047" opacity="0.25" />`
+              : `<circle cx="90" cy="55" r="20" fill="#f8fafc" /><circle cx="98" cy="49" r="18" fill="${skyColor}" />`
+            }
+            <!-- Tanah -->
+            <rect x="0" y="220" width="560" height="50" fill="#15803d"/>
+            <!-- Rumah -->
+            <polygon points="165,115 295,48 425,115" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+            <rect x="185" y="115" width="220" height="105" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+            <!-- Pintu & Jendela -->
+            <rect x="270" y="152" width="46" height="68" rx="3" fill="#7c2d12"/>
+            <rect x="205" y="140" width="42" height="36" rx="3" fill="${isLampOn ? '#fef08a' : '#94a3b8'}" stroke="#475569" stroke-width="2"/>
+            <!-- Sinar Lampu Teras -->
+            ${isLampOn ? `<polygon points="360,136 315,220 405,220" fill="#fde047" opacity="0.38"/>` : ''}
+            <!-- Bohlam Lampu Teras -->
+            <rect x="354" y="115" width="12" height="14" fill="#334155"/>
+            <circle cx="360" cy="136" r="13" fill="${isLampOn ? '#facc15' : '#cbd5e1'}" stroke="#475569" stroke-width="2"/>
+            ${isLampOn ? `<circle cx="360" cy="136" r="24" fill="#fde047" opacity="0.35"/>` : ''}
+            <!-- Sensor LDR di dinding -->
+            <rect x="382" y="148" width="24" height="24" rx="5" fill="${state.sensorFault ? '#ef4444' : '#008184'}" stroke="#ffffff" stroke-width="2"/>
+            <text x="394" y="164" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">LDR</text>
+            <!-- Kotak Arduino Mini di pojok kanan -->
+            <rect x="445" y="140" width="95" height="68" rx="8" fill="#008184" stroke="#ffffff" stroke-width="2"/>
+            <text x="492" y="162" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">ARDUINO</text>
+            <text x="492" y="180" text-anchor="middle" font-size="10" fill="#cffafe">Input: ${state.sensorFault ? 'ERR' : cahaya}</text>
+            <text x="492" y="196" text-anchor="middle" font-size="10" font-weight="bold" fill="${isLampOn ? '#fde047' : '#cbd5e1'}">Out: ${isLampOn ? 'HIGH' : 'LOW'}</text>
+            <!-- Kabel penghubung -->
+            <path d="M406 160 H445" stroke="${state.sensorFault ? '#ef4444' : '#38bdf8'}" stroke-width="3" stroke-dasharray="${state.sensorFault ? '5,5' : 'none'}"/>
+            ${state.sensorFault ? `<text x="425" y="152" text-anchor="middle" font-size="14" font-weight="bold" fill="#ef4444">?</text>` : ''}
+          </svg>
+        `;
+
+        ipoIn.textContent = state.sensorFault ? 'Sensor LDR Terputus / Error!' : `Sensor LDR = ${cahaya} (${cahaya < 35 ? 'Gelap' : cahaya < 65 ? 'Sore' : 'Terang'})`;
+        ipoProc.textContent = state.sensorFault ? 'Tidak ada data valid dari sensor' : `if (${cahaya} ${operator} ${threshold}) ? ${conditionMet ? 'BENAR' : 'SALAH'}`;
+        ipoOut.textContent = isLampOn ? 'Lampu Teras MENYALA (HIGH)' : 'Lampu Teras PADAM (LOW)';
+
+        if (state.sensorFault) {
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-rose-50 border-rose-200 text-rose-900';
+          expBox.innerHTML = '<strong>Apa yang terjadi saat sensor rusak?</strong> Karena kabel sensor LDR terputus, Arduino tidak bisa membaca kondisi terang atau gelap di luar rumah. Akibatnya, sistem otomatis gagal merespons perubahan lingkungan!';
+        } else {
+          const isIdeal = (cahaya < threshold && isLampOn) || (cahaya >= threshold && !isLampOn);
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed ' + (isIdeal ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-amber-50 border-amber-200 text-amber-950');
+          expBox.innerHTML = `<strong>Mengapa hasilnya demikian?</strong> Nilai cahaya adalah <strong>${cahaya}</strong>. Syarat program <span class="code-font font-bold">if (${cahaya} ${operator} ${threshold})</span> bernilai <strong>${conditionMet ? 'BENAR (cabang IF)' : 'SALAH (cabang ELSE)'}</strong>, sehingga Arduino memerintahkan lampu <strong>${isLampOn ? 'MENYALA' : 'PADAM'}</strong>.${!isIdeal ? ' <em>Hmm, perhatikan! Apakah logikamu terbalik sehingga lampu menyala di waktu yang salah?</em>' : ''}`;
+        }
+
+        branchPill.textContent = state.sensorFault ? 'Sensor Error' : (conditionMet ? 'Cabang IF Aktif' : 'Cabang ELSE Aktif');
+        branchPill.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full ' + (state.sensorFault ? 'bg-rose-500/20 text-rose-300' : (conditionMet ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'));
+
+        const elseAct = actionIfTrue === 'ON' ? 'LOW' : 'HIGH';
+        const ifAct = actionIfTrue === 'ON' ? 'HIGH' : 'LOW';
+        codeEl.textContent =
+`void setup() {
+  pinMode(13, OUTPUT); // Pin Lampu LED
+}
+
+void loop() {
+  int cahaya = analogRead(A0); // Baca LDR: ${state.sensorFault ? 'ERROR' : cahaya}
+  if (cahaya ${operator} ${threshold}) {
+    digitalWrite(13, ${ifAct}); // Lampu ${ifAct === 'HIGH' ? 'NYALA' : 'MATI'}
+  } else {
+    digitalWrite(13, ${elseAct}); // Lampu ${elseAct === 'HIGH' ? 'NYALA' : 'MATI'}
+  }
+}`;
+      }
+
+      // ---------- PROYEK 2: TEMPAT SAMPAH OTOMATIS ----------
+      else if (state.simProject === 'sampah') {
+        const { jarak, threshold, operator } = state.sampah;
+        const conditionMet = operator === '<=' ? (jarak <= threshold) : (jarak > threshold);
+        const isOpen = state.sensorFault ? false : conditionMet;
+        const servoAngle = isOpen ? 90 : 0;
+
+        titleEl.textContent = 'Visualisasi: Tempat Sampah Otomatis (Ultrasonik + Servo)';
+        statusPill.textContent = state.sensorFault ? '?? SENSOR RUSAK' : (isOpen ? '?? TUTUP TERBUKA (90°)' : '?? TUTUP TERTUTUP (0°)');
+        statusPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold ' + (
+          state.sensorFault ? 'bg-rose-100 text-rose-800' : (isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700')
+        );
+
+        // Posisi tangan berdasarkan jarak (5 cm dekat tong -> 90 cm jauh ke kiri)
+        const handX = 245 - (jarak * 2.1);
+
+        canvas.innerHTML = `
+          <svg viewBox="0 0 560 270" class="w-full h-auto block" role="img" aria-label="Simulasi tempat sampah otomatis. Jarak tangan ${jarak} cm, tutup ${isOpen ? 'terbuka 90 derajat' : 'tertutup 0 derajat'}.">
+            <rect width="560" height="270" fill="#f1f5f9"/>
+            <rect x="0" y="225" width="560" height="45" fill="#cbd5e1"/>
+
+            <!-- Tangan + Sampah Kertas -->
+            <g transform="translate(${handX}, 115)">
+              <rect x="0" y="18" width="56" height="22" rx="11" fill="#f59e0b"/>
+              <circle cx="58" cy="29" r="13" fill="#fbbf24"/>
+              <circle cx="68" cy="45" r="8" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+              <text x="28" y="8" text-anchor="middle" font-size="11" font-weight="bold" fill="#334155">Tangan (${jarak} cm)</text>
+            </g>
+
+            <!-- Gelombang Ultrasonik -->
+            ${!state.sensorFault ? `
+              <g stroke="#0284c7" stroke-width="2.5" fill="none" class="animate-sonar">
+                <path d="M295 148 Q287 158 295 168"/>
+                <path d="M282 142 Q272 158 282 174"/>
+              </g>
+            ` : ''}
+
+            <!-- Badan Tempat Sampah -->
+            <rect x="310" y="118" width="106" height="112" rx="10" fill="#008184" stroke="#0f766e" stroke-width="3"/>
+            <text x="363" y="190" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">TONG PINTAR</text>
+            <text x="363" y="207" text-anchor="middle" font-size="10" fill="#ccfbf1">${isOpen ? 'Silakan Buang!' : 'Rapat & Bebas Bau'}</text>
+
+            <!-- Sensor Ultrasonik (Dua Mata) -->
+            <rect x="303" y="140" width="22" height="36" rx="4" fill="${state.sensorFault ? '#ef4444' : '#0284c7'}" stroke="#ffffff" stroke-width="2"/>
+            <circle cx="314" cy="150" r="5" fill="#e2e8f0"/>
+            <circle cx="314" cy="166" r="5" fill="#e2e8f0"/>
+
+            <!-- Tutup Tempat Sampah & Motor Servo -->
+            <g transform="rotate(${isOpen ? -68 : 0} 414 116)" style="transition: transform 0.35s ease;">
+              <rect x="304" y="102" width="118" height="16" rx="6" fill="#0f172a"/>
+              <rect x="348" y="94" width="30" height="8" rx="4" fill="#475569"/>
+            </g>
+            <!-- Engsel Servo -->
+            <circle cx="414" cy="116" r="10" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+            <text x="414" y="88" text-anchor="middle" font-size="10" font-weight="bold" fill="#b45309">Servo: ${servoAngle}°</text>
+
+            <!-- Kotak Arduino -->
+            <rect x="448" y="145" width="95" height="70" rx="8" fill="#0f172a" stroke="#00979d" stroke-width="2.5"/>
+            <text x="495" y="168" text-anchor="middle" font-size="11" font-weight="bold" fill="#2dd4bf">ARDUINO</text>
+            <text x="495" y="186" text-anchor="middle" font-size="10" fill="#e2e8f0">Jarak: ${state.sensorFault ? 'ERR' : jarak + 'cm'}</text>
+            <text x="495" y="203" text-anchor="middle" font-size="10" font-weight="bold" fill="#fde047">Servo: ${servoAngle}°</text>
+          </svg>
+        `;
+
+        ipoIn.textContent = state.sensorFault ? 'Sensor Ultrasonik Error!' : `Sensor Ultrasonik = ${jarak} cm`;
+        ipoProc.textContent = state.sensorFault ? 'Tidak ada pantulan jarak' : `if (${jarak} ${operator} ${threshold}) ? ${conditionMet ? 'BENAR' : 'SALAH'}`;
+        ipoOut.textContent = isOpen ? 'Motor Servo 90° (Tutup TERBUKA)' : 'Motor Servo 0° (Tutup TERTUTUP)';
+
+        if (state.sensorFault) {
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-rose-50 border-rose-200 text-rose-900';
+          expBox.innerHTML = '<strong>Sensor Ultrasonik Rusak!</strong> Arduino tidak dapat mengukur jarak tangan di depan tempat sampah sehingga tutup tidak bisa terbuka otomatis.';
+        } else {
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-sky-50 border-sky-200 text-sky-950';
+          expBox.innerHTML = `<strong>Hubungan Sebab–Akibat:</strong> Tangan berada pada jarak <strong>${jarak} cm</strong>. Karena <span class="code-font font-bold">${jarak} ${operator} ${threshold}</span> bernilai <strong>${conditionMet ? 'BENAR' : 'SALAH'}</strong>, Motor Servo bergerak ke sudut <strong>${servoAngle}°</strong> (${isOpen ? 'tutup terbuka agar tangan tetap higienis bebas kuman' : 'tutup rapat agar bau tidak menyebar'}).`;
+        }
+
+        branchPill.textContent = state.sensorFault ? 'Sensor Error' : (conditionMet ? 'Cabang IF Aktif' : 'Cabang ELSE Aktif');
+        branchPill.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full ' + (state.sensorFault ? 'bg-rose-500/20 text-rose-300' : (conditionMet ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'));
+
+        codeEl.textContent =
+`void setup() {
+  servoTutup.attach(9); // Pin Motor Servo
+}
+
+void loop() {
+  int jarak = bacaUltrasonik(); // Jarak: ${state.sensorFault ? 'ERROR' : jarak + ' cm'}
+  if (jarak ${operator} ${threshold}) {
+    servoTutup.write(90); // Tutup BUKA
+  } else {
+    servoTutup.write(0);  // Tutup RAPAT
+  }
+}`;
+      }
+
+      // ---------- PROYEK 3: PENYIRAM TANAMAN OTOMATIS ----------
+      else if (state.simProject === 'tanaman') {
+        const { kelembapan, threshold, operator } = state.tanaman;
+        const conditionMet = operator === '<' ? (kelembapan < threshold) : (kelembapan > threshold);
+        const isPumpOn = state.sensorFault ? false : conditionMet;
+
+        titleEl.textContent = 'Visualisasi: Penyiram Tanaman Otomatis';
+        statusPill.textContent = state.sensorFault ? '?? SENSOR RUSAK' : (isPumpOn ? '?? POMPA AIR MENYALA' : '? POMPA AIR MATI');
+        statusPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold ' + (
+          state.sensorFault ? 'bg-rose-100 text-rose-800' : (isPumpOn ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800')
+        );
+
+        const soilColor = kelembapan < 35 ? '#b45309' : kelembapan < 65 ? '#78350f' : '#451a03';
+        const plantHealthy = kelembapan >= 35 || isPumpOn;
+
+        canvas.innerHTML = `
+          <svg viewBox="0 0 560 270" class="w-full h-auto block" role="img" aria-label="Simulasi penyiram tanaman otomatis. Kelembapan tanah ${kelembapan} persen, pompa air ${isPumpOn ? 'menyala' : 'mati'}.">
+            <rect width="560" height="270" fill="#ecfdf5"/>
+            <rect x="0" y="218" width="560" height="52" fill="#bbf7d0"/>
+
+            <!-- Pipa & Pompa Air di Kiri -->
+            <rect x="40" y="155" width="70" height="65" rx="8" fill="${isPumpOn ? '#0284c7' : '#64748b'}" stroke="#1e293b" stroke-width="2.5"/>
+            <text x="75" y="185" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">POMPA</text>
+            <text x="75" y="201" text-anchor="middle" font-size="10" fill="#e0f2fe">${isPumpOn ? 'AKTIF' : 'MATI'}</text>
+            <!-- Saluran Pipa -->
+            <path d="M75 155 V78 H255 V98" fill="none" stroke="#475569" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M75 155 V78 H255 V98" fill="none" stroke="${isPumpOn ? '#38bdf8' : '#94a3b8'}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Tetesan Air saat Pompa Menyala -->
+            ${isPumpOn ? `
+              <g fill="#0284c7">
+                <ellipse cx="244" cy="108" rx="3.5" ry="6" class="animate-water-1"/>
+                <ellipse cx="255" cy="108" rx="3.5" ry="6" class="animate-water-2"/>
+                <ellipse cx="266" cy="108" rx="3.5" ry="6" class="animate-water-3"/>
+              </g>
+            ` : ''}
+
+            <!-- Pot & Tanah -->
+            <polygon points="195,165 315,165 298,230 212,230" fill="#c2410c" stroke="#9a3412" stroke-width="2.5"/>
+            <ellipse cx="255" cy="165" rx="60" ry="12" fill="${soilColor}"/>
+
+            <!-- Tanaman (Segar vs Layu) -->
+            <path d="M255 164 Q${plantHealthy ? '255 128 255 108' : '270 135 282 142'}" fill="none" stroke="#15803d" stroke-width="6" stroke-linecap="round"/>
+            ${plantHealthy ? `
+              <ellipse cx="235" cy="132" rx="20" ry="10" transform="rotate(-20 235 132)" fill="#22c55e"/>
+              <ellipse cx="275" cy="128" rx="20" ry="10" transform="rotate(20 275 128)" fill="#22c55e"/>
+              <circle cx="255" cy="102" r="11" fill="#facc15"/>
+            ` : `
+              <ellipse cx="245" cy="148" rx="18" ry="8" transform="rotate(25 245 148)" fill="#84cc16"/>
+              <ellipse cx="282" cy="146" rx="17" ry="8" transform="rotate(40 282 146)" fill="#a3e635"/>
+            `}
+
+            <!-- Sensor Kelembapan Tertancap di Tanah -->
+            <rect x="292" y="138" width="16" height="38" rx="3" fill="${state.sensorFault ? '#ef4444' : '#0f172a'}" stroke="#ffffff" stroke-width="1.5"/>
+            <text x="330" y="150" font-size="10" font-weight="bold" fill="#0f172a">Sensor</text>
+            <text x="330" y="163" font-size="10" font-weight="bold" fill="${state.sensorFault ? '#dc2626' : '#0369a1'}">${state.sensorFault ? 'ERROR' : kelembapan + '%'}</text>
+
+            <!-- Kotak Arduino -->
+            <rect x="420" y="140" width="110" height="75" rx="8" fill="#008184" stroke="#ffffff" stroke-width="2"/>
+            <text x="475" y="163" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">ARDUINO</text>
+            <text x="475" y="182" text-anchor="middle" font-size="10" fill="#cffafe">Tanah: ${state.sensorFault ? 'ERR' : kelembapan + '%'}</text>
+            <text x="475" y="200" text-anchor="middle" font-size="10" font-weight="bold" fill="${isPumpOn ? '#fde047' : '#cbd5e1'}">Pompa: ${isPumpOn ? 'ON' : 'OFF'}</text>
+          </svg>
+        `;
+
+        ipoIn.textContent = state.sensorFault ? 'Sensor Tanah Error!' : `Kelembapan Tanah = ${kelembapan}%`;
+        ipoProc.textContent = state.sensorFault ? 'Tidak ada data kelembapan' : `if (${kelembapan} ${operator} ${threshold}) ? ${conditionMet ? 'BENAR' : 'SALAH'}`;
+        ipoOut.textContent = isPumpOn ? 'Pompa Air MENYALA (Menyiram)' : 'Pompa Air MATI (Berhenti)';
+
+        if (state.sensorFault) {
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-rose-50 border-rose-200 text-rose-900';
+          expBox.innerHTML = '<strong>Sensor Kelembapan Rusak!</strong> Arduino tidak tahu apakah tanah kering atau basah, sehingga tanaman bisa layu karena tidak disiram otomatis.';
+        } else {
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-emerald-50 border-emerald-200 text-emerald-950';
+          expBox.innerHTML = `<strong>Hubungan Sebab–Akibat:</strong> Kelembapan tanah saat ini <strong>${kelembapan}%</strong>. Syarat <span class="code-font font-bold">if (${kelembapan} ${operator} ${threshold})</span> bernilai <strong>${conditionMet ? 'BENAR' : 'SALAH'}</strong>, maka Arduino <strong>${isPumpOn ? 'menyalakan pompa air untuk menyiram tanaman' : 'mematikan pompa air agar air tidak terbuang percuma'}</strong>.`;
+        }
+
+        branchPill.textContent = state.sensorFault ? 'Sensor Error' : (conditionMet ? 'Cabang IF Aktif' : 'Cabang ELSE Aktif');
+        branchPill.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full ' + (state.sensorFault ? 'bg-rose-500/20 text-rose-300' : (conditionMet ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'));
+
+        codeEl.textContent =
+`void setup() {
+  pinMode(8, OUTPUT); // Pin Relay Pompa Air
+}
+
+void loop() {
+  int lembap = bacaKelembapan(A1); // ${state.sensorFault ? 'ERROR' : kelembapan + '%'}
+  if (lembap ${operator} ${threshold}) {
+    digitalWrite(8, HIGH); // Pompa NYALA
+  } else {
+    digitalWrite(8, LOW);  // Pompa MATI
+  }
+}`;
+      }
+
+      // ---------- PROYEK 4: LED KEDIP OTOMATIS & PUSH BUTTON ----------
+      else if (state.simProject === 'led') {
+        const { mode, onDuration, offDuration, ledState, buttonPressed } = state.led;
+        const isLedLit = mode === 'blink' ? ledState : buttonPressed;
+
+        titleEl.textContent = mode === 'blink'
+          ? 'Visualisasi: LED ON/OFF Otomatis (setup & loop)'
+          : 'Visualisasi: Tombol Push Button ? LED';
+        statusPill.textContent = isLedLit ? '?? LED NYALA (HIGH)' : '? LED MATI (LOW)';
+        statusPill.className = 'px-3 py-1 rounded-full text-xs font-extrabold ' + (
+          isLedLit ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-700'
+        );
+
+        canvas.innerHTML = `
+          <svg viewBox="0 0 560 270" class="w-full h-auto block" role="img" aria-label="Simulasi papan Arduino dengan rangkaian LED. LED saat ini ${isLedLit ? 'menyala' : 'mati'}.">
+            <rect width="560" height="270" fill="#1e293b"/>
+            <!-- Papan Arduino Sederhana -->
+            <rect x="36" y="55" width="190" height="160" rx="12" fill="#008184" stroke="#2dd4bf" stroke-width="3"/>
+            <text x="131" y="92" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff">ARDUINO UNO</text>
+            <rect x="76" y="114" width="110" height="34" rx="5" fill="#0f172a"/>
+            <text x="131" y="135" text-anchor="middle" font-size="11" font-weight="bold" fill="#5eead4">Pin 13: ${isLedLit ? 'HIGH' : 'LOW'}</text>
+            <text x="131" y="185" text-anchor="middle" font-size="11" fill="#cffafe">${mode === 'blink' ? 'loop() berulang otomatis' : 'Membaca Pin 2 (Tombol)'}</text>
+
+            <!-- Breadboard di Kanan -->
+            <rect x="285" y="55" width="235" height="160" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
+            <text x="402" y="80" text-anchor="middle" font-size="11" font-weight="bold" fill="#64748b">BREADBOARD RANGKAIAN</text>
+
+            <!-- Kabel Pin 13 ke Resistor & LED -->
+            <path d="M226 110 H345" stroke="#f59e0b" stroke-width="4"/>
+            <!-- Resistor 220 Ohm -->
+            <rect x="335" y="102" width="44" height="16" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+            <line x1="347" y1="102" x2="347" y2="118" stroke="#dc2626" stroke-width="3"/>
+            <line x1="357" y1="102" x2="357" y2="118" stroke="#dc2626" stroke-width="3"/>
+            <line x1="367" y1="102" x2="367" y2="118" stroke="#78350f" stroke-width="3"/>
+            <text x="357" y="133" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748b">Resistor 220O</text>
+
+            <!-- Lampu LED Merah -->
+            ${isLedLit ? `<circle cx="448" cy="110" r="34" fill="#ef4444" opacity="0.35"/>` : ''}
+            <circle cx="448" cy="110" r="20" fill="${isLedLit ? '#ef4444' : '#94a3b8'}" stroke="#1e293b" stroke-width="2.5"/>
+            <circle cx="442" cy="103" r="5" fill="#ffffff" opacity="0.6"/>
+            <text x="448" y="148" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">LED (${isLedLit ? 'ON' : 'OFF'})</text>
+
+            <!-- Jika mode Push Button, tampilkan tombol yang bisa diklik langsung -->
+            ${mode === 'button' ? `
+              <path d="M226 175 H340" stroke="#38bdf8" stroke-width="4"/>
+              <g onclick="togglePushButton()" class="cursor-pointer" role="button" tabindex="0" aria-label="Tekan Push Button">
+                <rect x="335" y="156" width="54" height="38" rx="8" fill="#334155"/>
+                <circle cx="362" cy="175" r="13" fill="${buttonPressed ? '#dc2626' : '#f87171'}" stroke="#ffffff" stroke-width="2"/>
+                <text x="448" y="179" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">Push Button: ${buttonPressed ? 'DITEKAN' : 'LEPAS'}</text>
+              </g>
+            ` : `
+              <text x="402" y="185" text-anchor="middle" font-size="11" font-weight="bold" fill="#008184">ON: ${onDuration} ms  |  OFF: ${offDuration} ms</text>
+            `}
+          </svg>
+        `;
+
+        if (mode === 'blink') {
+          ipoIn.textContent = `Pengaturan waktu: ON ${onDuration}ms, OFF ${offDuration}ms`;
+          ipoProc.textContent = 'loop() menyalakan ? delay ? mematikan ? delay';
+          ipoOut.textContent = isLedLit ? 'LED Pin 13 MENYALA (HIGH)' : 'LED Pin 13 MATI (LOW)';
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-arduino-50 border-arduino-200 text-arduino-900';
+          expBox.innerHTML = `<strong>Bagaimana LED bisa berkedip otomatis?</strong> Perintah di dalam <span class="code-font font-bold">void loop()</span> dijalankan terus-menerus. Fungsi <span class="code-font font-bold">delay(${isLedLit ? onDuration : offDuration})</span> membuat Arduino menunggu selama <strong>${((isLedLit ? onDuration : offDuration) / 1000).toFixed(1)} detik</strong> sebelum mengubah kondisi LED.`;
+          branchPill.textContent = isLedLit ? 'Sedang NYALA' : 'Sedang MATI';
+          branchPill.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full ' + (isLedLit ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-600 text-slate-200');
+          codeEl.textContent =
+`void setup() {
+  pinMode(13, OUTPUT); // Atur Pin 13 sekali di awal
+}
+
+void loop() {
+  digitalWrite(13, HIGH); // LED NYALA
+  delay(${onDuration});            // Tunggu ${onDuration} ms
+  digitalWrite(13, LOW);  // LED MATI
+  delay(${offDuration});            // Tunggu ${offDuration} ms
+}`;
+        } else {
+          ipoIn.textContent = `Push Button Pin 2 = ${buttonPressed ? 'DITEKAN (HIGH)' : 'TIDAK DITEKAN (LOW)'}`;
+          ipoProc.textContent = `if (tombol == HIGH) ? ${buttonPressed ? 'BENAR' : 'SALAH'}`;
+          ipoOut.textContent = isLedLit ? 'LED MENYALA (HIGH)' : 'LED MATI (LOW)';
+          expBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-indigo-50 border-indigo-200 text-indigo-950';
+          expBox.innerHTML = `<strong>Hubungan Sebab–Akibat:</strong> Saat kamu menekan <strong>Push Button</strong>, Pin 2 membaca sinyal <strong>HIGH</strong>. Logika <span class="code-font font-bold">if (tombol == HIGH)</span> terpenuhi sehingga Arduino menyalakan LED. Saat dilepas, cabang <span class="code-font font-bold">else</span> mematikan LED.`;
+          branchPill.textContent = buttonPressed ? 'Cabang IF Aktif' : 'Cabang ELSE Aktif';
+          branchPill.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full ' + (buttonPressed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300');
+          codeEl.textContent =
+`void setup() {
+  pinMode(2, INPUT);   // Pin Push Button
+  pinMode(13, OUTPUT); // Pin LED
+}
+
+void loop() {
+  int tombol = digitalRead(2); // ${buttonPressed ? 'HIGH' : 'LOW'}
+  if (tombol == HIGH) {
+    digitalWrite(13, HIGH); // LED NYALA
+  } else {
+    digitalWrite(13, LOW);  // LED MATI
+  }
+}`;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. TABEL CATATAN EKSPERIMEN (PERBANDINGAN SKENARIO)
+    // =========================================================================
+    function logExperiment() {
+      let entry = { project: '', input: '', rule: '', output: '' };
+
+      if (state.simProject === 'lampu') {
+        const { cahaya, threshold, operator, actionIfTrue } = state.lampu;
+        const met = operator === '<' ? cahaya < threshold : cahaya > threshold;
+        const on = state.sensorFault ? false : (met ? actionIfTrue === 'ON' : actionIfTrue !== 'ON');
+        entry = {
+          project: '?? Lampu Teras',
+          input: state.sensorFault ? 'Sensor Rusak' : `Cahaya = ${cahaya}`,
+          rule: `if (cahaya ${operator} ${threshold}) ? ${actionIfTrue}`,
+          output: state.sensorFault ? 'Gagal merespons' : (on ? 'Lampu NYALA' : 'Lampu PADAM')
+        };
+      } else if (state.simProject === 'sampah') {
+        const { jarak, threshold, operator } = state.sampah;
+        const met = operator === '<=' ? jarak <= threshold : jarak > threshold;
+        const open = state.sensorFault ? false : met;
+        entry = {
+          project: '??? Tempat Sampah',
+          input: state.sensorFault ? 'Sensor Rusak' : `Jarak = ${jarak} cm`,
+          rule: `if (jarak ${operator} ${threshold})`,
+          output: state.sensorFault ? 'Tetap tertutup' : (open ? 'Servo 90° (Buka)' : 'Servo 0° (Tutup)')
+        };
+      } else if (state.simProject === 'tanaman') {
+        const { kelembapan, threshold, operator } = state.tanaman;
+        const met = operator === '<' ? kelembapan < threshold : kelembapan > threshold;
+        const on = state.sensorFault ? false : met;
+        entry = {
+          project: '?? Penyiram Tanaman',
+          input: state.sensorFault ? 'Sensor Rusak' : `Kelembapan = ${kelembapan}%`,
+          rule: `if (lembap ${operator} ${threshold})`,
+          output: state.sensorFault ? 'Pompa tidak aktif' : (on ? 'Pompa NYALA' : 'Pompa MATI')
+        };
+      } else {
+        const { mode, onDuration, offDuration, buttonPressed } = state.led;
+        entry = {
+          project: '? LED & Tombol',
+          input: mode === 'blink' ? `Delay ${onDuration}/${offDuration}ms` : `Tombol ${buttonPressed ? 'Ditekan' : 'Lepas'}`,
+          rule: mode === 'blink' ? 'void loop() berulang' : 'if (tombol == HIGH)',
+          output: mode === 'blink' ? 'LED berkedip otomatis' : (buttonPressed ? 'LED NYALA' : 'LED MATI')
+        };
+      }
+
+      state.experimentLogs.unshift(entry);
+      if (state.experimentLogs.length > 8) state.experimentLogs.pop();
+      renderExperimentLog();
+    }
+
+    function clearExperimentLog() {
+      state.experimentLogs = [];
+      renderExperimentLog();
+    }
+
+    function renderExperimentLog() {
+      const tbody = document.getElementById('experiment-log-body');
+      if (!tbody) return;
+      if (state.experimentLogs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400 italic">Belum ada catatan. Coba ubah kontrol di atas lalu simpan hasil percobaanmu!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.experimentLogs.map(row => `
+        <tr>
+          <td class="py-2.5 pr-3 font-bold text-slate-800 whitespace-nowrap">${row.project}</td>
+          <td class="py-2.5 pr-3 text-slate-700">${row.input}</td>
+          <td class="py-2.5 pr-3 code-font text-xs text-arduino-700">${row.rule}</td>
+          <td class="py-2.5 font-semibold text-slate-900">${row.output}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 10. MISI DETEKTIF & DEBUGGING (HALAMAN 3)
+    // =========================================================================
+    function renderMissions() {
+      const container = document.getElementById('missions-container');
+      if (!container) return;
+
+      container.innerHTML = missionsData.map(m => {
+        const isSolved = state.solvedMissions.has(m.id);
+        return `
+          <div class="bg-white rounded-3xl p-5 border-2 ${isSolved ? 'border-emerald-400' : 'border-slate-200'} shadow-sm flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-arduino-700">${m.tag}</span>
+                ${isSolved ? '<span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">? Berhasil!</span>' : '<span class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-full">Belum Selesai</span>'}
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-base">${m.title}</h3>
+              <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                ${m.scenario}
+              </div>
+              <p class="text-sm font-bold text-slate-800">${m.question}</p>
+              <div class="space-y-2">
+                ${m.options.map(opt => `
+                  <button type="button" onclick="answerMission('${m.id}', '${opt.key}')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-arduino-500 hover:bg-arduino-50/50 transition text-xs sm:text-sm font-medium">
+                    <strong class="uppercase mr-1.5 text-arduino-700">${opt.key}.</strong> ${opt.text}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div id="feedback-${m.id}" class="hidden rounded-2xl p-3.5 text-xs sm:text-sm font-medium" aria-live="polite"></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function answerMission(missionId, choiceKey) {
+      const m = missionsData.find(item => item.id === missionId);
+      if (!m) return;
+
+      const isCorrect = choiceKey === m.correct;
+      if (isCorrect) {
+        state.solvedMissions.add(missionId);
+        renderMissions(); // Perbarui border hijau & status selesai
+      }
+
+      const fb = document.getElementById('feedback-' + missionId);
+      if (fb) {
+        fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-200', 'bg-amber-50', 'text-amber-900', 'border-amber-200', 'border');
+        if (isCorrect) {
+          fb.classList.add('bg-emerald-50', 'text-emerald-900', 'border', 'border-emerald-200');
+          fb.innerHTML = `<strong>Mantap, Detektif!</strong> ${m.successMsg}`;
+        } else {
+          fb.classList.add('bg-amber-50', 'text-amber-900', 'border', 'border-amber-200');
+          fb.innerHTML = `<strong>Belum tepat, ayo cek lagi!</strong> ${m.hintMsg}`;
+        }
+      }
+
+      updateMissionProgressUI();
+    }
+
+    function updateMissionProgressUI() {
+      const count = state.solvedMissions.size;
+      const total = missionsData.length;
+      const navCount = document.getElementById('nav-badge-count');
+      if (navCount) navCount.textContent = `${count}/${total}`;
+
+      const statusText = document.getElementById('badge-status-text');
+      const awardCard = document.getElementById('detective-award-card');
+      if (count === total) {
+        if (statusText) statusText.textContent = 'Lencana Detektif Logika Diraih! (4/4)';
+        if (awardCard) awardCard.classList.remove('hidden');
+      } else {
+        if (statusText) statusText.textContent = `Progres Misi: ${count} dari ${total} selesai`;
+      }
+    }
+
+    // =========================================================================
+    // 11. REFLEKSI PEMBELAJARAN (HALAMAN 4)
+    // =========================================================================
+    function selectMood(moodKey) {
+      state.selectedMood = moodKey;
+      ['paham', 'lumayan', 'bantuan'].forEach(k => {
+        const btn = document.getElementById('mood-' + k);
+        if (!btn) return;
+        const active = k === moodKey;
+        btn.className = 'mood-btn p-3.5 rounded-2xl border-2 text-left transition ' + (
+          active ? 'border-arduino-600 bg-arduino-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'
+        );
+      });
+    }
+
+    function submitReflection() {
+      const ans1 = document.getElementById('refleksi-text-1').value.trim();
+      const ans2 = document.getElementById('refleksi-text-2').value.trim();
+      const box = document.getElementById('refleksi-summary-box');
+
+      const moodLabels = {
+        paham: '?? Sangat Paham — Siap mencoba praktik di Wokwi atau papan Arduino nyata!',
+        lumayan: '?? Cukup Paham — Hebat! Kamu bisa mengulang simulasi kapan saja untuk makin mahir.',
+        bantuan: '?? Perlu Bimbingan — Tidak apa-apa! Diskusikan bagian yang sulit bersama Pak Guru Sarif Karim dan teman kelompokmu.'
+      };
+
+      const moodText = state.selectedMood
+        ? moodLabels[state.selectedMood]
+        : 'Belum memilih tingkat pemahaman (silakan pilih salah satu kartu di atas).';
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="font-extrabold text-arduino-900 text-base">? Ringkasan Refleksi Belajarmu</div>
+        <p><strong>Perasaan Belajar:</strong> ${moodText}</p>
+        <p><strong>Pentingnya Logika <span class="code-font">if...else</span>:</strong> ${ans1 ? escapeHtml(ans1) : '<em class="text-slate-500">(Belum diisi — coba tuliskan dengan bahasamu sendiri!)</em>'}</p>
+        <p><strong>Pengamatan Alat Otomatis di Sekitar:</strong> ${ans2 ? escapeHtml(ans2) : '<em class="text-slate-500">(Belum diisi — amatilah alat otomatis di rumah/sekolah sebagai tugas tindak lanjut!)</em>'}</p>
+        <p class="text-xs text-arduino-800 pt-2 border-t border-arduino-200">
+          <strong>Progres Kamu:</strong> ${state.exploredParts.size}/6 bagian Arduino dijelajahi • ${state.experimentLogs.length} eksperimen dicatat • ${state.solvedMissions.size}/4 misi debugging selesai.
+        </p>
+      `;
+    }
+
+    // Fungsi aman menghindari HTML injection pada teks refleksi
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // 12. INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    window.onload = function () {
+      selectArduinoPart('usb');
+      switchSimProject('lampu');
+      renderMissions();
+      updateMissionProgressUI();
+      navigateTo('home');
+    };
+  </script>
+</body>
+</html>
